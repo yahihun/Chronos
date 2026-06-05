@@ -1,0 +1,2144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0a0a">
+<title>Chronos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Chronos">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Spline+Sans+Mono:wght@400;500;600&family=Spline+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0a0a; --panel:#161310; --panel-2:#1f1a14; --line:#332b22;
+    --ink:#f5f1ea; --muted:#9a8f80; --faint:#5f564a;
+    --accent:#ff7a18; --accent-ink:#0a0a0a;
+    --low:#7bbf6a; --med:#ffb24d; --high:#ff5436;
+    --r:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:'Spline Sans',system-ui,sans-serif;
+    line-height:1.5;overflow-x:hidden;
+    background-image:radial-gradient(circle at 85% -5%, rgba(255,122,24,.08), transparent 40%);
+  }
+  .wrap{max-width:560px;margin:0 auto;padding:0 16px 120px;min-height:100%}
+
+  header{padding:28px 4px 18px;display:flex;align-items:flex-end;justify-content:space-between}
+  header h1{font-family:'Fraunces',serif;font-weight:600;font-size:34px;line-height:1;letter-spacing:-.5px}
+  header h1 em{font-style:normal;color:var(--accent)}
+
+  .gear{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel);
+    color:var(--ink);font-size:18px;cursor:pointer;display:grid;place-items:center}
+  .gear:active{background:var(--panel-2)}
+  .dlbtn{border:1px solid var(--accent);background:transparent;color:var(--accent);
+    font-family:inherit;font-size:12px;font-weight:600;padding:8px 12px;border-radius:99px;cursor:pointer;white-space:nowrap}
+  .dlbtn:active{background:var(--accent);color:var(--accent-ink)}
+  .install-step{display:flex;align-items:flex-start;gap:12px;background:var(--panel-2);
+    border-radius:12px;padding:12px 14px;margin-top:8px;font-size:14px}
+  .istep-n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--accent);
+    color:var(--accent-ink);font-weight:700;font-size:13px;display:grid;place-items:center}
+
+  /* Share view */
+  .share-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+    padding:18px;margin-bottom:14px}
+  .share-h{font-family:'Fraunces',serif;font-size:20px;font-weight:600;margin-bottom:6px}
+  .share-p{font-size:13.5px;color:var(--muted);margin-bottom:6px}
+  .share-count{font-family:'Spline Sans Mono',monospace;font-size:12px;color:var(--accent);margin:14px 2px 0}
+  .save.share-alt{background:var(--panel-2);color:var(--ink);margin-top:10px}
+  .import-task{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;
+    padding:10px 12px;margin-top:8px;font-size:14px;display:flex;justify-content:space-between;gap:10px}
+  .import-task .when{font-family:'Spline Sans Mono',monospace;font-size:11px;color:var(--muted);flex:none}
+  .import-meta{font-family:'Spline Sans Mono',monospace;font-size:12px;color:var(--muted);margin:12px 2px 4px}
+
+  /* Region picker */
+  .region-current,.region-detected{display:flex;align-items:center;gap:10px;background:var(--panel-2);
+    border:1px solid var(--line);border-radius:13px;padding:11px 13px;margin-top:6px;font-size:15px}
+  .region-current .fl,.region-detected .fl{font-size:22px}
+  .region-detected.empty{color:var(--faint);font-size:13px;font-family:'Spline Sans Mono',monospace}
+  .region-detected .use{margin-left:auto;background:var(--accent);color:var(--accent-ink);border:none;
+    border-radius:99px;padding:7px 14px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
+  #countrySearch{margin-top:10px}
+  .country-list{max-height:240px;overflow-y:auto;margin-top:8px;border:1px solid var(--line);border-radius:13px}
+  .country-row{display:flex;align-items:center;gap:11px;padding:11px 13px;cursor:pointer;border-bottom:1px solid var(--line);font-size:15px}
+  .country-row:last-child{border-bottom:none}
+  .country-row:active{background:var(--panel-2)}
+  .country-row.sel{background:var(--panel-2)}
+  .country-row .fl{font-size:20px}
+  .country-row .chk{margin-left:auto;color:var(--accent);font-weight:700}
+  .country-row .nodata{margin-left:auto;font-family:'Spline Sans Mono',monospace;font-size:10px;color:var(--faint)}
+
+  /* Holiday chip on day list / plan */
+  .holiday-banner{display:flex;align-items:center;gap:9px;background:var(--panel);
+    border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;
+    padding:11px 13px;margin-bottom:10px}
+  .holiday-banner .fl{font-size:18px}
+  .holiday-banner .ht{font-weight:600;font-size:14.5px}
+  .holiday-banner .cdot{width:14px;height:14px;border-radius:50%;flex:none}
+  .holiday-banner .hsub{font-family:'Spline Sans Mono',monospace;font-size:10.5px;color:var(--muted)}
+  /* tiny holiday marker in calendar cell */
+  /* tiny holiday marker — replaced by flag background image, rule kept for compat */
+
+  /* Color tag picker (in editor) */
+  .dots-pick{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+  .dots-pick .opt{width:34px;height:34px;border-radius:50%;cursor:pointer;border:2px solid transparent;
+    display:grid;place-items:center;transition:.12s}
+  .dots-pick .opt.on{border-color:var(--ink);transform:scale(1.08)}
+  .dots-pick .opt.none{background:var(--panel-2);border:2px dashed var(--line);color:var(--faint);font-size:16px}
+  .dots-pick .opt.on.none{border-style:solid;border-color:var(--ink)}
+
+  /* Color tag stripe on cards */
+  .ctag{position:absolute;right:0;top:0;bottom:0;width:6px}
+
+  /* Theme swatches */
+  .swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;margin-top:6px}
+  .swatch{aspect-ratio:1;border-radius:12px;cursor:pointer;border:2px solid var(--line);position:relative}
+  .swatch.active{border-color:var(--ink)}
+  .swatch.active::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;
+    color:#000;font-weight:800;font-size:15px;text-shadow:0 0 3px rgba(255,255,255,.6)}
+  .swatch .slotnum{position:absolute;bottom:-17px;left:0;right:0;text-align:center;
+    font-family:'Spline Sans Mono',monospace;font-size:9px;color:var(--faint)}
+
+  /* Color wheel */
+  .wheel-wrap{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:8px;position:relative}
+  #wheel{border-radius:50%;cursor:crosshair;touch-action:none;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+  .wheel-preview{width:54px;height:54px;border-radius:50%;border:3px solid var(--line);background:var(--accent)}
+  .slider{width:100%;-webkit-appearance:none;height:8px;border-radius:99px;
+    background:linear-gradient(90deg,#000,var(--accent));outline:none;margin-top:6px}
+  .slider::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+    background:#fff;cursor:pointer;border:2px solid var(--accent)}
+  .slider::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;cursor:pointer;border:2px solid var(--accent)}
+  .stat{text-align:right;font-family:'Spline Sans Mono',monospace;font-size:12px;color:var(--muted)}
+  .stat b{display:block;font-size:26px;color:var(--ink);font-weight:600}
+
+  /* Tabs */
+  .tabs{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);
+    border-radius:99px;padding:5px;margin:8px 0 20px;overflow-x:auto;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:1 0 auto;text-align:center;padding:9px 14px;border-radius:99px;font-size:14px;font-weight:500;
+    color:var(--muted);cursor:pointer;transition:.2s;border:none;background:none;font-family:inherit;white-space:nowrap}
+  .tab.active{background:var(--accent);color:var(--accent-ink);font-weight:600}
+
+  /* Calendar */
+  .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .cal-head h2{font-family:'Fraunces',serif;font-size:20px;font-weight:600}
+  .nav-btn{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);
+    background:var(--panel);color:var(--ink);font-size:18px;cursor:pointer;display:grid;place-items:center}
+  .nav-btn:active{background:var(--panel-2)}
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+  .dow{font-family:'Spline Sans Mono',monospace;font-size:11px;color:var(--faint);
+    text-align:center;padding:4px 0;text-transform:uppercase}
+  .cell{aspect-ratio:1;border-radius:12px;border:1px solid transparent;background:var(--panel);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    cursor:pointer;position:relative;font-size:14px;transition:.15s;overflow:hidden}
+  .cell.empty{background:transparent;cursor:default}
+  .cell.today{border-color:var(--accent)}
+  .cell.sel{background:var(--accent);color:var(--accent-ink);font-weight:600}
+  .cell .dots{position:absolute;bottom:6px;display:flex;gap:3px}
+  .cell .dot{width:5px;height:5px;border-radius:50%}
+  .cell.sel .dot{outline:1px solid rgba(0,0,0,.2)}
+  .cell .daynum{position:relative;z-index:1;font-weight:700;
+    text-shadow:0 1px 4px rgba(0,0,0,.9),0 0 8px rgba(0,0,0,.8)}
+  .cell.holiday .daynum{color:#fff}
+  .cell.sel .daynum{color:var(--accent-ink);text-shadow:none}
+
+  /* Day list under calendar */
+  .day-title{margin:22px 2px 12px;font-family:'Spline Sans Mono',monospace;
+    font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+
+  /* Plan / timeline view */
+  .tl-summary{font-family:'Spline Sans Mono',monospace;font-size:12px;color:var(--muted);
+    margin:0 2px 16px;text-transform:uppercase;letter-spacing:.5px}
+  .tl-summary b{color:var(--accent)}
+  .slot{display:flex;gap:14px;align-items:stretch;min-height:54px}
+  .slot .hour{flex:none;width:62px;text-align:right;padding-top:2px;
+    font-family:'Spline Sans Mono',monospace;font-size:12px;color:var(--faint)}
+  .slot .track{flex:1;border-left:2px solid var(--line);padding:0 0 14px 16px;position:relative}
+  .slot .track::before{content:"";position:absolute;left:-6px;top:4px;width:10px;height:10px;
+    border-radius:50%;background:var(--bg);border:2px solid var(--line)}
+  .slot.filled .track::before{background:var(--accent);border-color:var(--accent)}
+  .slot.now .hour{color:var(--accent);font-weight:600}
+  .slot.now .track{border-left-color:var(--accent)}
+  .tl-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:11px 13px;margin-bottom:8px;position:relative;overflow:hidden;cursor:pointer}
+  .tl-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px}
+  .tl-card.p-high::before{background:var(--high)}
+  .tl-card.p-medium::before{background:var(--med)}
+  .tl-card.p-low::before{background:var(--low)}
+  .tl-card .t{font-weight:600;font-size:14.5px}
+  .tl-card.done .t{text-decoration:line-through;color:var(--faint)}
+  .tl-card .sub{display:flex;gap:8px;margin-top:5px;flex-wrap:wrap}
+  .tl-empty-track{color:var(--faint);font-size:13px;padding-top:3px}
+
+  /* Year view */
+  .year-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media(max-width:420px){.year-grid{grid-template-columns:repeat(2,1fr)}}
+  .mini{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 9px;cursor:pointer;transition:.15s}
+  .mini:active{background:var(--panel-2)}
+  .mini.has{border-color:rgba(255,122,24,.4)}
+  .mini h4{font-family:'Fraunces',serif;font-size:14px;font-weight:600;margin-bottom:7px;
+    display:flex;justify-content:space-between;align-items:center}
+  .mini h4 .cnt{font-family:'Spline Sans Mono',monospace;font-size:10px;color:var(--accent-ink);
+    background:var(--accent);border-radius:99px;padding:1px 7px}
+  .mini h4 .hol-cnt{background:transparent;color:var(--accent);border:1px solid var(--accent);margin-left:4px}
+  .mini-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+  .mini-grid .md{aspect-ratio:1;border-radius:4px;font-size:8.5px;display:grid;place-items:center;
+    color:var(--faint);position:relative}
+  .mini-grid .md.t{background:var(--panel-2)}
+  .mini-grid .md.has{background:var(--accent);color:var(--accent-ink);font-weight:700}
+  .mini-grid .md.today{outline:1.5px solid var(--accent)}
+  /* holiday day in year view: accent dot bottom-right; ring if also a deadline */
+  .mini-grid .md.hol::after{content:"";position:absolute;bottom:1px;right:1px;width:3px;height:3px;
+    border-radius:50%;background:var(--accent)}
+  .mini-grid .md.hol.has::after{background:var(--accent-ink)}
+  .mini-grid .md.hol:not(.has):not(.t){box-shadow:inset 0 0 0 1px var(--accent)}
+
+  /* Alarms */
+  .add-alarm{width:100%;margin-top:8px;background:var(--panel);border:1px dashed var(--line);
+    color:var(--accent);border-radius:16px;padding:16px;font-size:15px;font-weight:600;
+    font-family:inherit;cursor:pointer}
+  .alarm{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+    padding:16px;margin-bottom:11px;display:flex;align-items:center;gap:14px}
+  .alarm .time{font-family:'Fraunces',serif;font-size:30px;font-weight:600;line-height:1}
+  .alarm .time .ap{font-size:14px;color:var(--muted);margin-left:4px;font-family:'Spline Sans Mono',monospace}
+  .alarm .info{flex:1;min-width:0}
+  .alarm .lbl{font-size:14px;color:var(--ink);margin-top:3px}
+  .alarm .snd{font-family:'Spline Sans Mono',monospace;font-size:11px;color:var(--muted);margin-top:4px;
+    display:flex;align-items:center;gap:5px}
+  .alarm .days{display:flex;gap:4px;margin-top:7px}
+  .alarm .days span{font-family:'Spline Sans Mono',monospace;font-size:10px;width:18px;height:18px;
+    border-radius:50%;display:grid;place-items:center;background:var(--panel-2);color:var(--faint)}
+  .alarm .days span.on{background:var(--accent);color:var(--accent-ink)}
+  .toggle{flex:none;width:46px;height:27px;border-radius:99px;background:var(--line);position:relative;
+    cursor:pointer;transition:.2s}
+  .toggle.on{background:var(--accent)}
+  .toggle::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;
+    background:#fff;transition:.2s}
+  .toggle.on::after{left:22px}
+  .alarm .del{align-self:flex-start}
+
+  /* Alarm ringing overlay */
+  .ring{position:fixed;inset:0;z-index:70;background:rgba(8,8,12,.96);backdrop-filter:blur(8px);
+    display:none;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:30px;text-align:center}
+  .ring.open{display:flex}
+  .ring .bell{font-size:72px;animation:ringb .6s ease-in-out infinite}
+  @keyframes ringb{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}
+  .ring .rtime{font-family:'Fraunces',serif;font-size:56px;font-weight:600}
+  .ring .rlbl{font-size:18px;color:var(--muted)}
+  .ring .stop{background:var(--accent);color:var(--accent-ink);border:none;border-radius:99px;
+    padding:18px 50px;font-size:18px;font-weight:600;font-family:inherit;cursor:pointer}
+
+  /* Task card */
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+    padding:14px 16px;margin-bottom:10px;display:flex;gap:13px;align-items:flex-start;
+    position:relative;overflow:hidden}
+  .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px}
+  .card.p-high::before{background:var(--high)}
+  .card.p-medium::before{background:var(--med)}
+  .card.p-low::before{background:var(--low)}
+  .check{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--faint);
+    margin-top:2px;cursor:pointer;display:grid;place-items:center;transition:.15s}
+  .check.on{background:var(--accent);border-color:var(--accent)}
+  .check.on::after{content:"✓";color:var(--accent-ink);font-size:14px;font-weight:700}
+  .card-body{flex:1;min-width:0}
+  .card-title{font-weight:600;font-size:15.5px;word-break:break-word}
+  .card.done .card-title{text-decoration:line-through;color:var(--faint)}
+  .card-notes{font-size:13px;color:var(--muted);margin-top:2px;word-break:break-word}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px;align-items:center}
+  .chip{font-family:'Spline Sans Mono',monospace;font-size:11px;padding:3px 9px;border-radius:99px;
+    background:var(--panel-2);color:var(--muted);border:1px solid var(--line)}
+  .chip.time{color:var(--ink)}
+  .chip.cat{color:var(--accent)}
+  .chip.overdue{color:var(--high);border-color:rgba(255,107,94,.4)}
+  .del{flex:none;background:none;border:none;color:var(--faint);font-size:20px;cursor:pointer;padding:2px 4px}
+  .del:active{color:var(--high)}
+
+  .empty-state{text-align:center;padding:50px 20px;color:var(--faint)}
+  .empty-state .big{font-family:'Fraunces',serif;font-size:46px;margin-bottom:6px;opacity:.5}
+
+  /* Filter row for "All" tab */
+  .filters{display:flex;gap:7px;overflow-x:auto;padding:2px 2px 14px;scrollbar-width:none}
+  .filters::-webkit-scrollbar{display:none}
+  .filters .chip{cursor:pointer;white-space:nowrap;flex:none}
+  .filters .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+  /* FAB */
+  .fab{position:fixed;left:50%;transform:translateX(-50%);bottom:26px;z-index:30;
+    background:var(--accent);color:var(--accent-ink);border:none;border-radius:99px;
+    padding:15px 26px;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;
+    box-shadow:0 10px 30px rgba(255,122,24,.3);display:flex;align-items:center;gap:8px}
+  .fab span{font-size:20px;line-height:1}
+
+  /* Voice mic button */
+  .mic{position:fixed;right:calc(50% - 168px);bottom:26px;z-index:30;width:54px;height:54px;
+    border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);
+    font-size:22px;cursor:pointer;display:grid;place-items:center;
+    box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  .mic:active{background:var(--panel-2)}
+  @media(max-width:380px){.mic{right:14px}}
+  .mic.wake{bottom:88px}  /* sits above the mic button */
+  .mic.wake.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);
+    animation:wakepulse 2s ease-in-out infinite}
+  @keyframes wakepulse{0%,100%{box-shadow:0 0 0 0 rgba(255,122,24,.5)}50%{box-shadow:0 0 0 14px rgba(255,122,24,0)}}
+
+  /* Voice listening overlay */
+  .voice{position:fixed;inset:0;z-index:60;background:rgba(8,8,12,.92);backdrop-filter:blur(6px);
+    display:none;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:30px;text-align:center}
+  .voice.open{display:flex}
+  .voice .pulse{width:120px;height:120px;border-radius:50%;background:var(--accent);
+    display:grid;place-items:center;font-size:46px;color:var(--accent-ink);
+    animation:pulse 1.4s ease-in-out infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,122,24,.5)}50%{box-shadow:0 0 0 28px rgba(255,122,24,0)}}
+  .voice .heard{font-family:'Fraunces',serif;font-size:24px;font-weight:600;max-width:440px;min-height:34px}
+  .voice .hint{font-size:14px;color:var(--muted);max-width:380px}
+  .voice .hint code{font-family:'Spline Sans Mono',monospace;color:var(--accent);font-size:12.5px}
+  .voice .close-v{margin-top:6px;background:var(--panel);border:1px solid var(--line);color:var(--ink);
+    border-radius:99px;padding:12px 26px;font-family:inherit;font-size:15px;cursor:pointer}
+
+  /* Sheet / modal */
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(3px);
+    z-index:40;opacity:0;pointer-events:none;transition:.25s}
+  .scrim.open{opacity:1;pointer-events:auto}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--panel);
+    border-radius:26px 26px 0 0;border-top:1px solid var(--line);
+    padding:10px 20px calc(24px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;
+    transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);max-height:92vh;overflow-y:auto}
+  .sheet.open{transform:translateY(0)}
+  .handle{width:42px;height:5px;border-radius:99px;background:var(--line);margin:6px auto 18px}
+  .sheet h3{font-family:'Fraunces',serif;font-size:23px;font-weight:600;margin-bottom:18px}
+  label{display:block;font-size:12px;color:var(--muted);margin:14px 2px 6px;
+    font-family:'Spline Sans Mono',monospace;text-transform:uppercase;letter-spacing:.5px}
+  input,textarea,select{width:100%;background:var(--panel-2);border:1px solid var(--line);
+    border-radius:13px;padding:13px 14px;color:var(--ink);font-size:15px;font-family:inherit}
+  input:focus,textarea,select:focus{outline:none;border-color:var(--accent)}
+  textarea{resize:none;min-height:62px}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  .seg{display:flex;gap:7px;margin-top:6px}
+  .seg button{flex:1;padding:12px;border-radius:13px;border:1px solid var(--line);
+    background:var(--panel-2);color:var(--muted);font-family:inherit;font-size:14px;font-weight:500;cursor:pointer}
+  .seg button.on[data-p="low"]{background:var(--low);border-color:var(--low);color:#08231a}
+  .seg button.on[data-p="medium"]{background:var(--med);border-color:var(--med);color:#3a2600}
+  .seg button.on[data-p="high"]{background:var(--high);border-color:var(--high);color:#3a0d09}
+  .save{width:100%;margin-top:24px;background:var(--accent);color:var(--accent-ink);border:none;
+    border-radius:14px;padding:16px;font-size:16px;font-weight:600;font-family:inherit;cursor:pointer}
+  .save:disabled{opacity:.4}
+  datalist{position:absolute}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Chrono<em>s</em></h1>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="stat"><b id="statOpen">0</b>open · <span id="statDone">0</span> done</div>
+      <button class="dlbtn" id="installBtn">⬇ Install app</button>
+      <button class="gear" id="regionBtn" title="Region & holidays"><span id="regionFlag">🌍</span></button>
+      <button class="gear" id="gearBtn" title="Theme">⚙</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-view="calendar">Calendar</button>
+    <button class="tab" data-view="year">Year</button>
+    <button class="tab" data-view="plan">Plan</button>
+    <button class="tab" data-view="alarms">Alarms</button>
+    <button class="tab" data-view="all">All tasks</button>
+    <button class="tab" data-view="share">Share</button>
+  </div>
+
+  <!-- CALENDAR VIEW -->
+  <section id="view-calendar">
+    <div class="cal-head">
+      <button class="nav-btn" id="prevM">‹</button>
+      <h2 id="monthLabel"></h2>
+      <button class="nav-btn" id="nextM">›</button>
+    </div>
+    <div class="grid" id="dowRow"></div>
+    <div class="grid" id="calGrid" style="margin-top:5px"></div>
+    <div class="day-title" id="dayTitle"></div>
+    <div id="dayList"></div>
+  </section>
+
+  <!-- ALL VIEW -->
+  <section id="view-all" style="display:none">
+    <div class="filters" id="filterRow"></div>
+    <div id="allList"></div>
+  </section>
+
+  <!-- PLAN VIEW -->
+  <section id="view-plan" style="display:none">
+    <div class="cal-head">
+      <button class="nav-btn" id="prevD">‹</button>
+      <h2 id="planLabel"></h2>
+      <button class="nav-btn" id="nextD">›</button>
+    </div>
+    <div id="planTimeline"></div>
+  </section>
+
+  <!-- YEAR VIEW -->
+  <section id="view-year" style="display:none">
+    <div class="cal-head">
+      <button class="nav-btn" id="prevY">‹</button>
+      <h2 id="yearLabel"></h2>
+      <button class="nav-btn" id="nextY">›</button>
+    </div>
+    <div class="year-grid" id="yearGrid"></div>
+  </section>
+
+  <!-- ALARMS VIEW -->
+  <section id="view-alarms" style="display:none">
+    <div id="alarmList"></div>
+    <button class="add-alarm" id="addAlarmBtn">＋ New alarm</button>
+  </section>
+
+  <!-- SHARE VIEW -->
+  <section id="view-share" style="display:none">
+    <div class="share-card">
+      <h3 class="share-h">Share your plan</h3>
+      <p class="share-p">Send your deadlines to another Chronos user. They open it and tap <b>Add to plan</b>. Works through your normal email, text, or chat apps.</p>
+      <label>What to share</label>
+      <div class="seg" id="shareScope">
+        <button data-s="all" class="on">Whole plan</button>
+        <button data-s="day">Selected day</button>
+      </div>
+      <div id="shareDayPick" style="display:none">
+        <label>Day</label>
+        <input type="date" id="shareDate">
+      </div>
+      <div class="share-count" id="shareCount"></div>
+      <button class="save" id="shareSendBtn">Share via apps</button>
+      <button class="save share-alt" id="shareCopyBtn">Copy plan code</button>
+      <button class="save share-alt" id="shareTextBtn">Copy as plain text</button>
+    </div>
+
+    <div class="share-card">
+      <h3 class="share-h">Receive a plan</h3>
+      <p class="share-p">Got a plan code from someone? Paste it here to preview and import their deadlines.</p>
+      <textarea id="importBox" placeholder="Paste a Chronos plan code here…" style="min-height:90px"></textarea>
+      <button class="save" id="importPreviewBtn">Preview</button>
+      <div id="importPreview"></div>
+    </div>
+  </section>
+</div>
+
+<button class="fab" id="addBtn"><span>＋</span> New deadline</button>
+<button class="mic" id="micBtn" title="Add by voice">🎙</button>
+<button class="mic wake" id="wakeBtn" title="Enable hands-free &quot;Hey Chronos&quot;">👂</button>
+
+<!-- Voice overlay — also used as command input when mic not available -->
+<div class="voice" id="voice">
+  <div class="pulse" id="voicePulse">🎙</div>
+  <div class="heard" id="heard">Listening…</div>
+  <div class="hint" id="voiceHint">Try: <code>"Set an alarm for 7am weekdays"</code><br><code>"Remind me to call mom at 5pm"</code><br><code>"Set a timer for 10 minutes"</code></div>
+  <!-- Text input fallback for browsers without speech recognition -->
+  <div id="voiceTextWrap" style="display:none;width:100%;max-width:400px">
+    <input id="voiceTextInput" placeholder='e.g. "set alarm for 7am" or "timer 10 minutes"'
+      style="width:100%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);
+      border-radius:13px;padding:14px 16px;color:#fff;font-size:16px;font-family:inherit">
+    <button class="save" id="voiceTextSend" style="margin-top:10px;width:100%">Run command</button>
+  </div>
+  <button class="close-v" id="closeV">Cancel</button>
+</div>
+
+<!-- Install instructions sheet -->
+<div class="scrim" id="iScrim"></div>
+<div class="sheet" id="iSheet">
+  <div class="handle"></div>
+  <h3 id="iTitle">Install Chronos</h3>
+  <div id="iBody"></div>
+  <button class="save" id="iAction" style="display:none"></button>
+  <button class="save share-alt" id="iClose" style="margin-top:10px">Close</button>
+</div>
+
+<!-- Editor sheet -->
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet">
+  <div class="handle"></div>
+  <h3 id="sheetTitle">New deadline</h3>
+  <label>Title</label>
+  <input id="fTitle" placeholder="e.g. Submit tax return" autocomplete="off">
+  <label>Notes (optional)</label>
+  <textarea id="fNotes" placeholder="Any details…"></textarea>
+  <div class="row">
+    <div><label>Date</label><input type="date" id="fDate"></div>
+    <div><label>Time</label><input type="time" id="fTime"></div>
+  </div>
+  <label>Category</label>
+  <input id="fCat" placeholder="General" list="catList" autocomplete="off">
+  <datalist id="catList"></datalist>
+  <label>Priority</label>
+  <div class="seg" id="prioSeg">
+    <button data-p="low">Low</button>
+    <button data-p="medium" class="on">Medium</button>
+    <button data-p="high">High</button>
+  </div>
+  <label>Color tag</label>
+  <div class="dots-pick" id="colorPick"></div>
+  <button class="save" id="saveBtn">Save deadline</button>
+</div>
+
+<!-- Alarm editor sheet -->
+<div class="scrim" id="aScrim"></div>
+<div class="sheet" id="aSheet">
+  <div class="handle"></div>
+  <h3 id="aSheetTitle">New alarm</h3>
+  <div class="row">
+    <div><label>Time</label><input type="time" id="aTime"></div>
+    <div><label>Label</label><input id="aLabel" placeholder="Wake up" autocomplete="off"></div>
+  </div>
+  <label>Repeat</label>
+  <div class="seg" id="aDays" style="gap:5px">
+    <button data-d="0">S</button><button data-d="1">M</button><button data-d="2">T</button>
+    <button data-d="3">W</button><button data-d="4">T</button><button data-d="5">F</button><button data-d="6">S</button>
+  </div>
+  <label>Sound</label>
+  <select id="aSound"></select>
+  <input type="file" id="aFile" accept="audio/*" style="margin-top:8px">
+  <div style="font-size:11px;color:var(--faint);margin-top:6px;font-family:'Spline Sans Mono',monospace">
+    Pick a built-in tone, or add one from your phone ↑
+  </div>
+  <button class="save" id="aPreview" style="background:var(--panel-2);color:var(--ink);margin-top:14px">▶ Preview sound</button>
+  <button class="save" id="aSaveBtn">Save alarm</button>
+</div>
+
+<!-- Alarm ringing overlay -->
+<div class="ring" id="ring">
+  <div class="bell">🔔</div>
+  <div class="rtime" id="ringTime">—</div>
+  <div class="rlbl" id="ringLabel"></div>
+  <button class="stop" id="ringStop">Stop</button>
+</div>
+
+<!-- Theme settings sheet -->
+<div class="scrim" id="tScrim"></div>
+<div class="sheet" id="tSheet">
+  <div class="handle"></div>
+  <h3>Theme</h3>
+  <label>Your saved colors</label>
+  <div class="swatches" id="swatches"></div>
+  <label>Pick a color</label>
+  <div class="wheel-wrap">
+    <canvas id="wheel" width="220" height="220"></canvas>
+    <div class="wheel-preview" id="wheelPrev"></div>
+  </div>
+  <label>Brightness</label>
+  <input type="range" id="wheelLight" min="25" max="100" value="55" class="slider">
+  <label>Hex</label>
+  <div class="row" style="align-items:flex-end">
+    <input id="hexInput" placeholder="#ff7a18" autocomplete="off" maxlength="7" style="flex:2">
+    <button class="save" id="saveSlot" style="margin-top:0;flex:1;padding:13px">Save to slot</button>
+  </div>
+  <div style="font-size:11px;color:var(--faint);margin-top:8px;font-family:'Spline Sans Mono',monospace">
+    Tap a saved color to apply it · long-press/▼ a slot to overwrite the selected one
+  </div>
+</div>
+
+<!-- Region settings sheet -->
+<div class="scrim" id="rScrim"></div>
+<div class="sheet" id="rSheet">
+  <div class="handle"></div>
+  <h3>Region & holidays</h3>
+
+  <label>Home region</label>
+  <div class="region-current" id="homeCurrent"></div>
+  <input id="countrySearch" placeholder="Search country…" autocomplete="off">
+  <div class="country-list" id="countryList"></div>
+
+  <label style="margin-top:18px">Detect by GPS</label>
+  <button class="save share-alt" id="gpsBtn">📍 Use my current location</button>
+  <div class="region-detected" id="detectedRegion"></div>
+
+  <label style="margin-top:18px">Show holidays</label>
+  <div class="seg" id="holToggle">
+    <button data-h="on" class="on">On</button>
+    <button data-h="off">Off</button>
+  </div>
+  <div id="holStatus" class="import-meta"></div>
+</div>
+
+<script>
+// Register service worker for offline use / installability (PWA)
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+}
+const STORE='deadline_planner_v1';
+const ASTORE='chronos_alarms_v1';
+const TSTORE='chronos_theme_v1';
+let tasks=[];
+let alarms=[];
+let editingId=null, selPrio='medium', selColor='';
+let editingAlarmId=null, aSelDays=[], aCustomSound=null;
+let viewYear=new Date().getFullYear();
+let viewDate=new Date(); viewDate.setDate(1);
+let selDate=ymd(new Date());
+let activeView='calendar', activeFilter='all';
+
+// Color tags you can assign to a deadline ("important things")
+const COLOR_TAGS=[
+  {id:'red',    c:'#ff5436'},
+  {id:'orange', c:'#ff7a18'},
+  {id:'yellow', c:'#ffcf33'},
+  {id:'green',  c:'#7bbf6a'},
+  {id:'teal',   c:'#34c4b8'},
+  {id:'blue',   c:'#4d8dff'},
+  {id:'purple', c:'#a06bff'},
+  {id:'pink',   c:'#ff5fa8'},
+];
+function colorOf(id){const t=COLOR_TAGS.find(x=>x.id===id);return t?t.c:''}
+
+// Theme: 6 saveable accent slots + which is active
+const DEFAULT_THEME={slots:['#ff7a18','#ff5436','#ffcf33','#34c4b8','#4d8dff','#a06bff'],active:0};
+let theme={...DEFAULT_THEME};
+let wheelHue=28, wheelSat=90, wheelLight=55; // current picker HSL
+
+/* ===================== REGION & HOLIDAYS ===================== */
+const RSTORE='chronos_region_v1';
+const HCACHE='chronos_holcache_v1';
+let region={home:null, holidaysOn:true, detected:null}; // home/detected = {code,name,flag}
+let holCache={}; // {"US-2026":[{date:'2026-01-01',name:'...'}]}
+
+// flag emoji from ISO-2 code
+function flagOf(code){
+  if(!code||code.length!==2)return '🌍';
+  return String.fromCodePoint(...[...code.toUpperCase()].map(c=>0x1F1E6+c.charCodeAt(0)-65));
+}
+// Render a flag emoji onto an offscreen canvas and return a data URL.
+// Results are cached so each country is only drawn once.
+const _flagCache={};
+function flagDataUrl(code,size){
+  size=size||64;
+  const k=code+'-'+size;
+  if(_flagCache[k])return _flagCache[k];
+  const emoji=flagOf(code);
+  try{
+    const cv=document.createElement('canvas');cv.width=size;cv.height=size;
+    const ctx=cv.getContext('2d');
+    ctx.font=Math.round(size*0.78)+'px serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.clearRect(0,0,size,size);
+    ctx.fillText(emoji,size/2,size/2+size*0.05);
+    const url=cv.toDataURL('image/png');
+    _flagCache[k]=url;
+    return url;
+  }catch(e){return '';}
+}
+// Deterministic, country-specific color (stable hue from the country code).
+function countryColor(code){
+  if(!code)return 'hsl(28 80% 50%)';
+  let h=0;for(let i=0;i<code.length;i++)h=(h*31+code.charCodeAt(i))%360;
+  return 'hsl('+h+' 70% 45%)';
+}
+function countryColorSoft(code){ // translucent version for cell backgrounds
+  if(!code)return 'rgba(255,122,24,.30)';
+  let h=0;for(let i=0;i<code.length;i++)h=(h*31+code.charCodeAt(i))%360;
+  return 'hsla('+h+',70%,50%,0.34)';
+}
+
+// Country list (ISO-2 + name). Trimmed to a broad, practical set.
+const COUNTRIES=[
+  ['AR','Argentina'],['AU','Australia'],['AT','Austria'],['BE','Belgium'],['BR','Brazil'],
+  ['BG','Bulgaria'],['CA','Canada'],['CL','Chile'],['CN','China'],['CO','Colombia'],
+  ['HR','Croatia'],['CZ','Czechia'],['DK','Denmark'],['EG','Egypt'],['EE','Estonia'],
+  ['FI','Finland'],['FR','France'],['DE','Germany'],['GR','Greece'],['HK','Hong Kong'],
+  ['HU','Hungary'],['IS','Iceland'],['IN','India'],['ID','Indonesia'],['IE','Ireland'],
+  ['IL','Israel'],['IT','Italy'],['JP','Japan'],['KE','Kenya'],['LV','Latvia'],
+  ['LT','Lithuania'],['LU','Luxembourg'],['MY','Malaysia'],['MX','Mexico'],['NL','Netherlands'],
+  ['NZ','New Zealand'],['NG','Nigeria'],['NO','Norway'],['PE','Peru'],['PH','Philippines'],
+  ['PL','Poland'],['PT','Portugal'],['RO','Romania'],['RU','Russia'],['SA','Saudi Arabia'],
+  ['RS','Serbia'],['SG','Singapore'],['SK','Slovakia'],['SI','Slovenia'],['ZA','South Africa'],
+  ['KR','South Korea'],['ES','Spain'],['SE','Sweden'],['CH','Switzerland'],['TW','Taiwan'],
+  ['TH','Thailand'],['TR','Turkey'],['UA','Ukraine'],['AE','United Arab Emirates'],['GB','United Kingdom'],
+  ['US','United States'],['UY','Uruguay'],['VN','Vietnam']
+];
+function countryName(code){const c=COUNTRIES.find(x=>x[0]===code);return c?c[1]:code}
+
+// Bundled offline holidays for 2026 (~25 major countries). Fixed-date core set.
+// Note: movable feasts (Easter etc.) included where well-known for 2026.
+const BUNDLED_2026={
+  US:[['2026-01-01','New Year\u2019s Day'],['2026-01-19','Martin Luther King Jr. Day'],['2026-02-16','Presidents\u2019 Day'],['2026-05-25','Memorial Day'],['2026-06-19','Juneteenth'],['2026-07-04','Independence Day'],['2026-09-07','Labor Day'],['2026-11-11','Veterans Day'],['2026-11-26','Thanksgiving'],['2026-12-25','Christmas Day']],
+  GB:[['2026-01-01','New Year\u2019s Day'],['2026-04-03','Good Friday'],['2026-04-06','Easter Monday'],['2026-05-04','Early May Bank Holiday'],['2026-05-25','Spring Bank Holiday'],['2026-08-31','Summer Bank Holiday'],['2026-12-25','Christmas Day'],['2026-12-26','Boxing Day']],
+  CA:[['2026-01-01','New Year\u2019s Day'],['2026-04-03','Good Friday'],['2026-05-18','Victoria Day'],['2026-07-01','Canada Day'],['2026-09-07','Labour Day'],['2026-10-12','Thanksgiving'],['2026-12-25','Christmas Day'],['2026-12-26','Boxing Day']],
+  AU:[['2026-01-01','New Year\u2019s Day'],['2026-01-26','Australia Day'],['2026-04-03','Good Friday'],['2026-04-06','Easter Monday'],['2026-04-25','Anzac Day'],['2026-12-25','Christmas Day'],['2026-12-26','Boxing Day']],
+  NZ:[['2026-01-01','New Year\u2019s Day'],['2026-02-06','Waitangi Day'],['2026-04-03','Good Friday'],['2026-04-06','Easter Monday'],['2026-04-25','Anzac Day'],['2026-12-25','Christmas Day'],['2026-12-26','Boxing Day']],
+  IE:[['2026-01-01','New Year\u2019s Day'],['2026-03-17','St Patrick\u2019s Day'],['2026-04-06','Easter Monday'],['2026-05-04','May Day'],['2026-12-25','Christmas Day'],['2026-12-26','St Stephen\u2019s Day']],
+  FR:[['2026-01-01','Jour de l\u2019An'],['2026-04-06','Lundi de P\u00e2ques'],['2026-05-01','F\u00eate du Travail'],['2026-05-08','Victoire 1945'],['2026-07-14','F\u00eate Nationale'],['2026-08-15','Assomption'],['2026-11-01','Toussaint'],['2026-11-11','Armistice'],['2026-12-25','No\u00ebl']],
+  DE:[['2026-01-01','Neujahr'],['2026-04-03','Karfreitag'],['2026-04-06','Ostermontag'],['2026-05-01','Tag der Arbeit'],['2026-10-03','Tag der Deutschen Einheit'],['2026-12-25','1. Weihnachtstag'],['2026-12-26','2. Weihnachtstag']],
+  ES:[['2026-01-01','A\u00f1o Nuevo'],['2026-01-06','Reyes'],['2026-04-03','Viernes Santo'],['2026-05-01','D\u00eda del Trabajador'],['2026-08-15','Asunci\u00f3n'],['2026-10-12','Fiesta Nacional'],['2026-12-06','D\u00eda de la Constituci\u00f3n'],['2026-12-25','Navidad']],
+  IT:[['2026-01-01','Capodanno'],['2026-01-06','Epifania'],['2026-04-06','Lunedi dell\u2019Angelo'],['2026-04-25','Festa della Liberazione'],['2026-05-01','Festa del Lavoro'],['2026-06-02','Festa della Repubblica'],['2026-08-15','Ferragosto'],['2026-12-25','Natale'],['2026-12-26','Santo Stefano']],
+  NL:[['2026-01-01','Nieuwjaarsdag'],['2026-04-03','Goede Vrijdag'],['2026-04-06','Tweede Paasdag'],['2026-04-27','Koningsdag'],['2026-05-05','Bevrijdingsdag'],['2026-12-25','Eerste Kerstdag'],['2026-12-26','Tweede Kerstdag']],
+  BE:[['2026-01-01','Nieuwjaar'],['2026-04-06','Paasmaandag'],['2026-05-01','Dag van de Arbeid'],['2026-07-21','Nationale feestdag'],['2026-08-15','O.L.V. Hemelvaart'],['2026-11-01','Allerheiligen'],['2026-11-11','Wapenstilstand'],['2026-12-25','Kerstmis']],
+  CH:[['2026-01-01','Neujahr'],['2026-04-03','Karfreitag'],['2026-04-06','Ostermontag'],['2026-08-01','Bundesfeier'],['2026-12-25','Weihnachten']],
+  AT:[['2026-01-01','Neujahr'],['2026-01-06','Heilige Drei K\u00f6nige'],['2026-05-01','Staatsfeiertag'],['2026-08-15','Mari\u00e4 Himmelfahrt'],['2026-10-26','Nationalfeiertag'],['2026-12-25','Christtag'],['2026-12-26','Stefanitag']],
+  SE:[['2026-01-01','Ny\u00e5rsdagen'],['2026-01-06','Trettondedag jul'],['2026-04-03','L\u00e5ngfredagen'],['2026-05-01','F\u00f6rsta maj'],['2026-06-06','Sveriges nationaldag'],['2026-12-25','Juldagen'],['2026-12-26','Annandag jul']],
+  NO:[['2026-01-01','F\u00f8rste nytt\u00e5rsdag'],['2026-04-03','Langfredag'],['2026-05-01','Arbeidernes dag'],['2026-05-17','Grunnlovsdag'],['2026-12-25','F\u00f8rste juledag'],['2026-12-26','Andre juledag']],
+  DK:[['2026-01-01','Nyt\u00e5rsdag'],['2026-04-03','Langfredag'],['2026-04-06','2. p\u00e5skedag'],['2026-06-05','Grundlovsdag'],['2026-12-25','Juledag'],['2026-12-26','2. juledag']],
+  FI:[['2026-01-01','Uudenvuodenp\u00e4iv\u00e4'],['2026-01-06','Loppiainen'],['2026-04-03','Pitk\u00e4perjantai'],['2026-05-01','Vappu'],['2026-12-06','Itsen\u00e4isyysp\u00e4iv\u00e4'],['2026-12-25','Joulup\u00e4iv\u00e4'],['2026-12-26','Tapaninp\u00e4iv\u00e4']],
+  PL:[['2026-01-01','Nowy Rok'],['2026-01-06','Trzech Kr\u00f3li'],['2026-04-06','Poniedzia\u0142ek Wielkanocny'],['2026-05-01','\u015awi\u0119to Pracy'],['2026-05-03','\u015awi\u0119to Konstytucji'],['2026-08-15','Wniebowzi\u0119cie'],['2026-11-01','Wszystkich \u015awi\u0119tych'],['2026-11-11','Niepodleg\u0142o\u015bci'],['2026-12-25','Bo\u017ce Narodzenie']],
+  PT:[['2026-01-01','Ano Novo'],['2026-04-03','Sexta-feira Santa'],['2026-04-25','Dia da Liberdade'],['2026-05-01','Dia do Trabalhador'],['2026-06-10','Dia de Portugal'],['2026-08-15','Assun\u00e7\u00e3o'],['2026-12-25','Natal']],
+  BR:[['2026-01-01','Confraterniza\u00e7\u00e3o Universal'],['2026-04-21','Tiradentes'],['2026-05-01','Dia do Trabalho'],['2026-09-07','Independ\u00eancia'],['2026-10-12','Nossa Senhora Aparecida'],['2026-11-02','Finados'],['2026-11-15','Proclama\u00e7\u00e3o da Rep\u00fablica'],['2026-12-25','Natal']],
+  MX:[['2026-01-01','A\u00f1o Nuevo'],['2026-02-02','D\u00eda de la Constituci\u00f3n'],['2026-03-16','Natalicio de Ju\u00e1rez'],['2026-05-01','D\u00eda del Trabajo'],['2026-09-16','Independencia'],['2026-11-16','Revoluci\u00f3n'],['2026-12-25','Navidad']],
+  IN:[['2026-01-26','Republic Day'],['2026-08-15','Independence Day'],['2026-10-02','Gandhi Jayanti'],['2026-12-25','Christmas']],
+  JP:[['2026-01-01','New Year\u2019s Day'],['2026-01-12','Coming of Age Day'],['2026-02-11','National Foundation Day'],['2026-02-23','Emperor\u2019s Birthday'],['2026-04-29','Showa Day'],['2026-05-03','Constitution Day'],['2026-05-05','Children\u2019s Day'],['2026-11-03','Culture Day'],['2026-11-23','Labor Thanksgiving']],
+  ZA:[['2026-01-01','New Year\u2019s Day'],['2026-03-21','Human Rights Day'],['2026-04-03','Good Friday'],['2026-04-27','Freedom Day'],['2026-05-01','Workers\u2019 Day'],['2026-06-16','Youth Day'],['2026-08-09','National Women\u2019s Day'],['2026-09-24','Heritage Day'],['2026-12-16','Day of Reconciliation'],['2026-12-25','Christmas Day']]
+};
+
+function bundledFor(code,year){
+  if(year!==2026)return null; // bundled set covers 2026
+  const arr=BUNDLED_2026[code];
+  if(!arr)return null;
+  return arr.map(([date,name])=>({date,name}));
+}
+
+/* ---- holiday data resolution: cache -> bundled -> online API ---- */
+function cacheKey(code,year){return code+'-'+year}
+function getHolidaysSync(code,year){
+  if(!code)return [];
+  const ck=cacheKey(code,year);
+  if(holCache[ck])return holCache[ck];
+  const b=bundledFor(code,year);
+  if(b){holCache[ck]=b;return b}
+  return []; // unknown yet; may be filled async
+}
+async function ensureHolidays(code,year){
+  if(!code)return [];
+  const ck=cacheKey(code,year);
+  if(holCache[ck])return holCache[ck];
+  const b=bundledFor(code,year);
+  if(b){holCache[ck]=b;saveHolCache();return b}
+  // online fetch (Nager.Date public API; needs internet)
+  try{
+    const res=await fetch('https://date.nager.at/api/v3/PublicHolidays/'+year+'/'+code);
+    if(res.ok){
+      const data=await res.json();
+      const list=data.map(h=>({date:h.date,name:h.localName||h.name}));
+      holCache[ck]=list;saveHolCache();
+      return list;
+    }
+  }catch(e){/* offline or unsupported country */}
+  holCache[ck]=[]; // remember we tried (empty)
+  return [];
+}
+function saveHolCache(){try{localStorage.setItem(HCACHE,JSON.stringify(holCache))}catch(e){}}
+function loadRegion(){
+  try{const r=JSON.parse(localStorage.getItem(RSTORE));if(r)region={...region,...r}}catch(e){}
+  try{const h=JSON.parse(localStorage.getItem(HCACHE));if(h)holCache=h}catch(e){}
+}
+function saveRegion(){try{localStorage.setItem(RSTORE,JSON.stringify(region))}catch(e){}}
+
+// active regions to show holidays for: home always; detected if different
+function activeRegions(){
+  const out=[];
+  if(region.home)out.push(region.home);
+  if(region.detected&&(!region.home||region.detected.code!==region.home.code))out.push(region.detected);
+  return out;
+}
+// returns [{code,flag,name,holiday}] for a given YMD date string
+function holidaysOnDate(ds){
+  if(!region.holidaysOn)return [];
+  const year=+ds.slice(0,4);
+  const res=[];
+  activeRegions().forEach(r=>{
+    getHolidaysSync(r.code,year).forEach(h=>{
+      if(h.date===ds)res.push({code:r.code,flag:r.flag,name:h.name});
+    });
+  });
+  return res;
+}
+
+/* ---- prefetch holidays for the years we might show ---- */
+async function prefetchHolidays(){
+  const years=[viewYear-0, new Date().getFullYear(), viewDate.getFullYear()];
+  const uniqYears=[...new Set(years)];
+  for(const r of activeRegions()){
+    for(const y of uniqYears){ await ensureHolidays(r.code,y); }
+  }
+  if(activeView==='calendar')renderCalendar();
+  else if(activeView==='plan')renderPlan();
+  else if(activeView==='year')renderYear();
+  updateHolStatus();
+}
+
+/* ---- GPS detection (browser geolocation -> reverse geocode) ---- */
+function detectByGPS(){
+  const out=document.getElementById('detectedRegion');
+  if(!navigator.geolocation){out.className='region-detected empty';out.textContent='GPS not available on this device.';return}
+  out.className='region-detected empty';out.textContent='Locating…';
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    const {latitude,longitude}=pos.coords;
+    try{
+      const res=await fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+latitude+'&longitude='+longitude+'&localityLanguage=en');
+      const d=await res.json();
+      const code=(d.countryCode||'').toUpperCase();
+      if(!code){throw new Error('no country')}
+      const name=countryName(code)||d.countryName||code;
+      region.detected={code,flag:flagOf(code),name};
+      saveRegion();renderDetected();updateRegionFlag();
+      await ensureHolidays(code,new Date().getFullYear());
+      await ensureHolidays(code,viewDate.getFullYear());
+      refresh();updateHolStatus();
+    }catch(e){
+      out.className='region-detected empty';out.textContent='Couldn\u2019t determine country (need internet for lookup).';
+    }
+  },err=>{
+    out.className='region-detected empty';
+    out.textContent=err.code===1?'Location permission denied.':'Couldn\u2019t get location.';
+  },{timeout:10000});
+}
+
+/* ---- region sheet rendering ---- */
+function renderHome(){
+  const el=document.getElementById('homeCurrent');
+  if(region.home){el.innerHTML='<span class="fl">'+region.home.flag+'</span> '+esc(region.home.name)}
+  else{el.innerHTML='<span class="fl">🌍</span> No home region set — pick one below'}
+}
+function renderDetected(){
+  const el=document.getElementById('detectedRegion');
+  if(region.detected){
+    el.className='region-detected';
+    el.innerHTML='<span class="fl">'+region.detected.flag+'</span> '+esc(region.detected.name)+
+      (region.home&&region.home.code===region.detected.code?' <span class="hsub" style="margin-left:6px">(same as home)</span>':
+      '<button class="use" id="setHomeFromGps">Set as home</button>');
+    const b=document.getElementById('setHomeFromGps');
+    if(b)b.onclick=()=>{region.home={...region.detected};saveRegion();renderHome();renderCountryList(document.getElementById('countrySearch').value);updateRegionFlag();refresh();prefetchHolidays()};
+  }else{el.className='region-detected empty';el.textContent='Not detected yet.'}
+}
+function renderCountryList(filter){
+  const wrap=document.getElementById('countryList');wrap.innerHTML='';
+  const f=(filter||'').toLowerCase();
+  COUNTRIES.filter(c=>!f||c[1].toLowerCase().includes(f)).forEach(([code,name])=>{
+    const row=document.createElement('div');
+    const isHome=region.home&&region.home.code===code;
+    row.className='country-row'+(isHome?' sel':'');
+    const hasData=!!BUNDLED_2026[code];
+    row.innerHTML='<span class="fl">'+flagOf(code)+'</span><span>'+esc(name)+'</span>'+
+      (isHome?'<span class="chk">✓</span>':(hasData?'':'<span class="nodata">online</span>'));
+    row.onclick=()=>{
+      region.home={code,flag:flagOf(code),name};
+      saveRegion();renderHome();renderCountryList(filter);updateRegionFlag();
+      refresh();prefetchHolidays();
+    };
+    wrap.appendChild(row);
+  });
+}
+function updateRegionFlag(){
+  document.getElementById('regionFlag').textContent=region.home?region.home.flag:'🌍';
+}
+function updateHolStatus(){
+  const el=document.getElementById('holStatus');if(!el)return;
+  if(!region.holidaysOn){el.textContent='Holidays hidden.';return}
+  const regs=activeRegions();
+  if(!regs.length){el.textContent='Pick a region to see public holidays.';return}
+  const parts=regs.map(r=>{
+    const n=getHolidaysSync(r.code,new Date().getFullYear()).length;
+    return r.flag+' '+r.name+' ('+(n?n+' holidays':'no offline data — connect once to fetch')+')';
+  });
+  el.innerHTML=parts.join('<br>');
+}
+function openRegion(){
+  renderHome();renderDetected();renderCountryList('');updateHolStatus();
+  [...document.getElementById('holToggle').children].forEach(b=>b.classList.toggle('on',(b.dataset.h==='on')===region.holidaysOn));
+  rScrim.classList.add('open');rSheet.classList.add('open');
+}
+function closeRegion(){rScrim.classList.remove('open');rSheet.classList.remove('open')}
+
+
+// Built-in synthesized tones: [name, type, base freq, pattern]
+const BUILTIN_SOUNDS=[
+  {id:'chime',  name:'Chime',   notes:[[880,.18],[1320,.18],[1760,.3]]},
+  {id:'beep',   name:'Classic Beep', notes:[[1000,.15],[0,.12],[1000,.15],[0,.12],[1000,.15]]},
+  {id:'pulse',  name:'Pulse',   notes:[[440,.1],[0,.06],[440,.1],[0,.06],[440,.1]]},
+  {id:'bells',  name:'Bells',   notes:[[660,.25],[990,.25],[660,.25],[1320,.4]]},
+  {id:'rise',   name:'Sunrise', notes:[[523,.2],[659,.2],[784,.2],[1047,.4]]},
+  {id:'soft',   name:'Soft Marimba', notes:[[587,.22],[0,.05],[784,.22],[0,.05],[988,.35]]},
+];
+
+/* ---------- storage ---------- */
+function load(){
+  try{tasks=JSON.parse(localStorage.getItem(STORE))||[]}catch(e){tasks=[]}
+  try{alarms=JSON.parse(localStorage.getItem(ASTORE))||[]}catch(e){alarms=[]}
+  try{const t=JSON.parse(localStorage.getItem(TSTORE));if(t&&t.slots){theme=t}}catch(e){}
+}
+function saveTheme(){try{localStorage.setItem(TSTORE,JSON.stringify(theme))}catch(e){}}
+function saveAlarms(){
+  try{localStorage.setItem(ASTORE,JSON.stringify(alarms))}catch(e){
+    alert('Could not save alarm. If you added a phone sound, it may be too large for browser storage.');
+  }
+}
+function save(){
+  try{localStorage.setItem(STORE,JSON.stringify(tasks))}catch(e){
+    alert('Storage unavailable. Download the HTML file to save data permanently.');
+  }
+}
+
+/* ---------- helpers ---------- */
+function uid(){return Date.now()+''+Math.floor(Math.random()*999)}
+function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function parse(t){return new Date(t.due)}
+function fmtTime(d){let h=d.getHours(),m=d.getMinutes();let ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+String(m).padStart(2,'0')+' '+ap}
+function isOverdue(t){return !t.done && parse(t)<new Date()}
+const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DOW=['S','M','T','W','T','F','S'];
+
+/* ---------- render: stats ---------- */
+function renderStats(){
+  const done=tasks.filter(t=>t.done).length;
+  document.getElementById('statOpen').textContent=tasks.length-done;
+  document.getElementById('statDone').textContent=done;
+}
+
+/* ---------- render: calendar ---------- */
+function renderDow(){
+  const r=document.getElementById('dowRow');r.innerHTML='';
+  DOW.forEach(d=>{const e=document.createElement('div');e.className='dow';e.textContent=d;r.appendChild(e)});
+}
+function renderCalendar(){
+  document.getElementById('monthLabel').textContent=MON[viewDate.getMonth()]+' '+viewDate.getFullYear();
+  const grid=document.getElementById('calGrid');grid.innerHTML='';
+  const first=new Date(viewDate.getFullYear(),viewDate.getMonth(),1).getDay();
+  const days=new Date(viewDate.getFullYear(),viewDate.getMonth()+1,0).getDate();
+  const today=ymd(new Date());
+  for(let i=0;i<first;i++){const e=document.createElement('div');e.className='cell empty';grid.appendChild(e)}
+  for(let d=1;d<=days;d++){
+    const ds=ymd(new Date(viewDate.getFullYear(),viewDate.getMonth(),d));
+    const cell=document.createElement('div');
+    cell.className='cell'+(ds===today?' today':'')+(ds===selDate?' sel':'');
+    cell.innerHTML='<div class="daynum">'+d+'</div>';
+    const hols=holidaysOnDate(ds);
+    if(hols.length){
+      cell.classList.add('holiday');
+      cell.title=hols.map(h=>h.name+' · '+countryName(h.code)).join('\n');
+      if(ds!==selDate){
+        const url=flagDataUrl(hols[0].code,80);
+        if(url){
+          cell.style.backgroundImage='url('+url+')';
+          cell.style.backgroundSize='90%';
+          cell.style.backgroundPosition='center';
+          cell.style.backgroundRepeat='no-repeat';
+          cell.style.backgroundColor='rgba(0,0,0,0.55)'; // dark overlay so number stays readable
+          cell.style.backgroundBlendMode='luminosity';
+        }
+        cell.style.borderColor=countryColor(hols[0].code);
+      }
+    }
+    const dayTasks=tasks.filter(t=>ymd(parse(t))===ds);
+    if(dayTasks.length){
+      const dots=document.createElement('div');dots.className='dots';
+      [...new Set(dayTasks.map(t=>t.prio))].slice(0,3).forEach(p=>{
+        const dot=document.createElement('div');dot.className='dot';
+        dot.style.background=p==='high'?'var(--high)':p==='medium'?'var(--med)':'var(--low)';
+        dots.appendChild(dot);
+      });
+      cell.appendChild(dots);
+    }
+    cell.onclick=()=>{selDate=ds;renderCalendar()};
+    grid.appendChild(cell);
+  }
+  renderDayList();
+}
+function renderDayList(){
+  const [y,m,d]=selDate.split('-');
+  document.getElementById('dayTitle').textContent=DOWfull(selDate)+' '+(+d)+' '+MON[+m-1];
+  const list=document.getElementById('dayList');
+  const items=tasks.filter(t=>ymd(parse(t))===selDate).sort((a,b)=>parse(a)-parse(b));
+  list.innerHTML='';
+  const hols=holidaysOnDate(selDate);
+  hols.forEach(h=>{
+    const b=document.createElement('div');b.className='holiday-banner';
+    b.style.borderLeftColor=countryColor(h.code);
+    b.innerHTML='<span class="cdot" style="background:'+countryColor(h.code)+'"></span>'+
+      '<div><div class="ht">'+esc(h.name)+'</div>'+
+      '<div class="hsub">Public holiday · '+esc(countryName(h.code))+'</div></div>';
+    list.appendChild(b);
+  });
+  if(!items.length){
+    if(!hols.length)list.innerHTML='<div class="empty-state"><div class="big">○</div>Nothing due this day</div>';
+    return;
+  }
+  items.forEach(t=>list.appendChild(taskCard(t)));
+}
+function DOWfull(ds){return ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date(ds+'T00:00').getDay()]}
+
+/* ---------- render: plan / timeline ---------- */
+function renderPlan(){
+  const [y,m,d]=selDate.split('-');
+  document.getElementById('planLabel').textContent=DOWfull(selDate).slice(0,3)+' '+(+d)+' '+MON[+m-1];
+  const wrap=document.getElementById('planTimeline');
+  const items=tasks.filter(t=>ymd(parse(t))===selDate).sort((a,b)=>parse(a)-parse(b));
+  const hols=holidaysOnDate(selDate);
+  let holHtml='';
+  hols.forEach(h=>{holHtml+='<div class="holiday-banner" style="border-left-color:'+countryColor(h.code)+'">'+
+    '<span class="cdot" style="background:'+countryColor(h.code)+'"></span>'+
+    '<div><div class="ht">'+esc(h.name)+'</div><div class="hsub">Public holiday · '+esc(countryName(h.code))+'</div></div></div>'});
+
+  if(!items.length){
+    wrap.innerHTML=holHtml+'<div class="empty-state"><div class="big">◷</div>Nothing planned this day<br>'+
+      '<span style="font-size:13px">Use ＋ or 🎙 to add a deadline</span></div>';
+    return;
+  }
+
+  // group tasks by hour of day
+  const byHour={};
+  items.forEach(t=>{const h=parse(t).getHours();(byHour[h]=byHour[h]||[]).push(t)});
+  const hours=Object.keys(byHour).map(Number).sort((a,b)=>a-b);
+  const startH=Math.max(0,hours[0]-1);
+  const endH=Math.min(23,hours[hours.length-1]+1);
+
+  const done=items.filter(t=>t.done).length;
+  let html='<div class="tl-summary"><b>'+items.length+'</b> '+(items.length>1?'deadlines':'deadline')+
+    ' · '+done+' done · first at '+fmtTime(parse(items[0]))+'</div>';
+
+  const isToday=selDate===ymd(new Date());
+  const nowH=new Date().getHours();
+
+  for(let h=startH;h<=endH;h++){
+    const list=byHour[h]||[];
+    const cls='slot'+(list.length?' filled':'')+(isToday&&h===nowH?' now':'');
+    html+='<div class="'+cls+'"><div class="hour">'+labelHour(h)+'</div><div class="track">';
+    if(list.length){
+      list.forEach(t=>{
+        let sub='<span class="chip time">'+fmtTime(parse(t))+'</span>'+
+                '<span class="chip cat">'+esc(t.cat)+'</span>';
+        if(isOverdue(t))sub+='<span class="chip overdue">overdue</span>';
+        html+='<div class="tl-card p-'+t.prio+(t.done?' done':'')+'" data-id="'+t.id+'">'+
+              '<div class="t">'+esc(t.title)+'</div>'+
+              (t.notes?'<div class="card-notes">'+esc(t.notes)+'</div>':'')+
+              '<div class="sub">'+sub+'</div></div>';
+      });
+    }else{
+      html+='<div class="tl-empty-track">—</div>';
+    }
+    html+='</div></div>';
+  }
+  wrap.innerHTML=holHtml+html;
+  wrap.querySelectorAll('.tl-card').forEach(c=>{
+    c.onclick=()=>{const t=tasks.find(x=>x.id===c.dataset.id);if(t)openSheet(t)};
+  });
+}
+function labelHour(h){const ap=h>=12?'PM':'AM';let hh=h%12||12;return hh+' '+ap}
+
+/* ---------- render: year ---------- */
+function renderYear(){
+  document.getElementById('yearLabel').textContent=viewYear;
+  const grid=document.getElementById('yearGrid');grid.innerHTML='';
+  const today=ymd(new Date());
+  for(let mo=0;mo<12;mo++){
+    const monthTasks=tasks.filter(t=>{const d=parse(t);return d.getFullYear()===viewYear&&d.getMonth()===mo});
+    const daysWith=new Set(monthTasks.map(t=>parse(t).getDate()));
+    // holiday days in this month
+    const holDays=new Map();let holCount=0; // day -> country code
+    if(region.holidaysOn){
+      const days0=new Date(viewYear,mo+1,0).getDate();
+      for(let d=1;d<=days0;d++){
+        const ds=ymd(new Date(viewYear,mo,d));
+        const hh=holidaysOnDate(ds);
+        if(hh.length){holDays.set(d,hh[0].code);holCount++}
+      }
+    }
+    const mini=document.createElement('div');
+    mini.className='mini'+(monthTasks.length||holCount?' has':'');
+    let badge='';
+    if(monthTasks.length)badge+='<span class="cnt">'+monthTasks.length+'</span>';
+    if(holCount)badge+='<span class="cnt hol-cnt">'+holCount+'★</span>';
+    let h='<h4>'+MON[mo].slice(0,3)+badge+'</h4><div class="mini-grid">';
+    const first=new Date(viewYear,mo,1).getDay();
+    const days=new Date(viewYear,mo+1,0).getDate();
+    for(let i=0;i<first;i++)h+='<div class="md"></div>';
+    for(let d=1;d<=days;d++){
+      const ds=ymd(new Date(viewYear,mo,d));
+      const has=daysWith.has(d);
+      const hol=holDays.has(d);
+      let style='';
+      if(hol&&!has){
+        const url=flagDataUrl(holDays.get(d),32);
+        if(url)style=' style="background-image:url('+url+');background-size:85%;background-position:center;background-repeat:no-repeat;background-color:rgba(0,0,0,0.5);background-blend-mode:luminosity"';
+      }
+      h+='<div class="md t'+(has?' has':'')+(hol?' hol':'')+(ds===today?' today':'')+'"'+style+'>'+d+'</div>';
+    }
+    h+='</div>';mini.innerHTML=h;
+    mini.onclick=()=>{viewDate=new Date(viewYear,mo,1);
+      if(monthTasks.length)selDate=ymd(parse(monthTasks.slice().sort((a,b)=>parse(a)-parse(b))[0]));
+      else selDate=ymd(new Date(viewYear,mo,1));
+      setView('calendar')};
+    grid.appendChild(mini);
+  }
+}
+
+/* ---------- audio engine for alarm sounds ---------- */
+let audioCtx=null, previewStop=null, customAudioEl=null;
+function getCtx(){audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();return audioCtx}
+function playBuiltin(id,loop){
+  const snd=BUILTIN_SOUNDS.find(s=>s.id===id)||BUILTIN_SOUNDS[0];
+  const ctx=getCtx();let stopped=false;
+  function sequence(){
+    if(stopped)return;
+    let t=ctx.currentTime;
+    snd.notes.forEach(([f,dur])=>{
+      if(f>0){
+        const o=ctx.createOscillator(),g=ctx.createGain();
+        o.type='sine';o.frequency.value=f;
+        g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.4,t+.02);
+        g.gain.exponentialRampToValueAtTime(.001,t+dur);
+        o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+dur);
+      }
+      t+=dur;
+    });
+    if(loop)setTimeout(sequence,(t-ctx.currentTime)*1000+400);
+  }
+  sequence();
+  return ()=>{stopped=true};
+}
+function playCustom(dataUrl,loop){
+  customAudioEl=new Audio(dataUrl);customAudioEl.loop=!!loop;
+  customAudioEl.play().catch(()=>{});
+  return ()=>{if(customAudioEl){customAudioEl.pause();customAudioEl=null}};
+}
+function playSound(sound,loop){
+  if(sound&&sound.custom)return playCustom(sound.data,loop);
+  return playBuiltin(sound?sound.id:'chime',loop);
+}
+
+/* ---------- render: alarms ---------- */
+const DOW2=['S','M','T','W','T','F','S'];
+function renderAlarms(){
+  const list=document.getElementById('alarmList');list.innerHTML='';
+  if(!alarms.length){
+    list.innerHTML='<div class="empty-state"><div class="big">⏰</div>No alarms yet<br>'+
+      '<span style="font-size:13px">Add one below, or say "set alarm for 7am"</span></div>';
+    return;
+  }
+  alarms.slice().sort((a,b)=>a.time.localeCompare(b.time)).forEach(al=>{
+    const [h,mi]=al.time.split(':');let hh=+h;const ap=hh>=12?'PM':'AM';hh=hh%12||12;
+    const el=document.createElement('div');el.className='alarm';
+    const sndName=al.sound&&al.sound.custom?al.sound.name:((BUILTIN_SOUNDS.find(s=>s.id===(al.sound&&al.sound.id))||{}).name||'Chime');
+    let daysHtml='';
+    if(al.days&&al.days.length)
+      daysHtml='<div class="days">'+DOW2.map((d,i)=>'<span class="'+(al.days.includes(i)?'on':'')+'">'+d+'</span>').join('')+'</div>';
+    el.innerHTML=
+      '<div class="info" data-edit="'+al.id+'">'+
+        '<div class="time">'+hh+':'+mi+'<span class="ap">'+ap+'</span></div>'+
+        (al.label?'<div class="lbl">'+esc(al.label)+'</div>':'')+
+        '<div class="snd">'+(al.sound&&al.sound.custom?'📱':'🎵')+' '+esc(sndName)+(al.days&&al.days.length?'':' · once')+'</div>'+
+        daysHtml+
+      '</div>'+
+      '<div class="toggle'+(al.on?' on':'')+'" data-id="'+al.id+'"></div>'+
+      '<button class="del" data-del="'+al.id+'">🗑</button>';
+    list.appendChild(el);
+  });
+  list.querySelectorAll('[data-edit]').forEach(i=>i.onclick=()=>{const a=alarms.find(x=>x.id===i.dataset.edit);if(a)openAlarmSheet(a)});
+  list.querySelectorAll('.toggle').forEach(t=>t.onclick=(e)=>{e.stopPropagation();
+    const a=alarms.find(x=>x.id===t.dataset.id);a.on=!a.on;saveAlarms();renderAlarms()});
+  list.querySelectorAll('[data-del]').forEach(b=>b.onclick=(e)=>{e.stopPropagation();
+    if(confirm('Delete this alarm?')){alarms=alarms.filter(x=>x.id!==b.dataset.del);saveAlarms();renderAlarms()}});
+}
+
+/* ---------- alarm editor ---------- */
+function buildSoundOptions(selId){
+  document.getElementById('aSound').innerHTML=
+    BUILTIN_SOUNDS.map(s=>'<option value="'+s.id+'"'+(selId===s.id?' selected':'')+'>'+s.name+'</option>').join('');
+}
+function openAlarmSheet(al){
+  editingAlarmId=al?al.id:null;aCustomSound=(al&&al.sound&&al.sound.custom)?al.sound:null;
+  document.getElementById('aSheetTitle').textContent=al?'Edit alarm':'New alarm';
+  document.getElementById('aTime').value=al?al.time:'07:00';
+  document.getElementById('aLabel').value=al?al.label:'';
+  aSelDays=al&&al.days?[...al.days]:[];
+  [...document.getElementById('aDays').children].forEach(b=>b.classList.toggle('on',aSelDays.includes(+b.dataset.d)));
+  buildSoundOptions(al&&al.sound&&!al.sound.custom?al.sound.id:'chime');
+  document.getElementById('aFile').value='';
+  aScrim.classList.add('open');aSheet.classList.add('open');
+}
+function closeAlarmSheet(){aScrim.classList.remove('open');aSheet.classList.remove('open');if(previewStop){previewStop();previewStop=null}}
+function currentSheetSound(){return aCustomSound?aCustomSound:{id:document.getElementById('aSound').value}}
+function saveAlarm(){
+  const obj={
+    id:editingAlarmId||uid(),
+    time:document.getElementById('aTime').value||'07:00',
+    label:document.getElementById('aLabel').value.trim(),
+    days:[...aSelDays].sort(),
+    sound:currentSheetSound(),on:true
+  };
+  if(editingAlarmId)alarms=alarms.map(a=>a.id===editingAlarmId?obj:a);else alarms.push(obj);
+  saveAlarms();closeAlarmSheet();renderAlarms();
+}
+
+/* ---------- alarm checker (fires while app is open) ---------- */
+let lastCheck='', ringStop=null;
+function checkAlarms(){
+  const now=new Date();
+  const hhmm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  if(hhmm===lastCheck)return;lastCheck=hhmm;
+  alarms.forEach(al=>{
+    if(!al.on||al.time!==hhmm)return;
+    if(al.days&&al.days.length&&!al.days.includes(now.getDay()))return;
+    triggerAlarm(al);
+    if(!al.days||!al.days.length){al.on=false;saveAlarms();if(activeView==='alarms')renderAlarms()}
+  });
+}
+function triggerAlarm(al){
+  const [h,mi]=al.time.split(':');let hh=+h;const ap=hh>=12?'PM':'AM';hh=hh%12||12;
+  showRing(hh+':'+mi+' '+ap, al.label||'Alarm', {sound:al.sound});
+  if('Notification'in window&&Notification.permission==='granted')
+    new Notification('⏰ '+(al.label||'Alarm'),{body:hh+':'+mi+' '+ap});
+}
+// Shared ringing overlay used by alarms, timers, and deadline alerts
+function showRing(bigText, subText, opts){
+  opts=opts||{};
+  document.getElementById('ringTime').textContent=bigText;
+  document.getElementById('ringLabel').textContent=subText||'';
+  document.getElementById('ring').classList.add('open');
+  if(ringStop)ringStop();
+  ringStop=playSound(opts.sound||null,true);
+}
+function stopRinging(){document.getElementById('ring').classList.remove('open');if(ringStop){ringStop();ringStop=null}}
+
+
+function renderFilters(){
+  const cats=[...new Set(tasks.map(t=>t.cat))].sort();
+  const row=document.getElementById('filterRow');row.innerHTML='';
+  const mk=(key,label)=>{const c=document.createElement('div');c.className='chip'+(activeFilter===key?' on':'');
+    c.textContent=label;c.onclick=()=>{activeFilter=key;renderAll()};row.appendChild(c)};
+  mk('all','All');mk('open','Open');mk('done','Done');
+  cats.forEach(c=>mk('cat:'+c,c));
+}
+function renderAll(){
+  renderFilters();
+  let items=[...tasks];
+  if(activeFilter==='open')items=items.filter(t=>!t.done);
+  else if(activeFilter==='done')items=items.filter(t=>t.done);
+  else if(activeFilter.startsWith('cat:'))items=items.filter(t=>t.cat===activeFilter.slice(4));
+  items.sort((a,b)=>parse(a)-parse(b));
+  const list=document.getElementById('allList');list.innerHTML='';
+  if(!items.length){list.innerHTML='<div class="empty-state"><div class="big">○</div>No deadlines yet</div>';return}
+  items.forEach(t=>list.appendChild(taskCard(t,true)));
+}
+
+/* ---------- task card ---------- */
+function taskCard(t,showDate){
+  const d=parse(t);
+  const card=document.createElement('div');
+  card.className='card p-'+t.prio+(t.done?' done':'');
+  const check=document.createElement('div');
+  check.className='check'+(t.done?' on':'');
+  check.onclick=()=>{t.done=!t.done;save();refresh()};
+  const body=document.createElement('div');body.className='card-body';
+  let meta='<span class="chip time">'+(showDate?(d.getDate()+'/'+(d.getMonth()+1)+' · '):'')+fmtTime(d)+'</span>';
+  meta+='<span class="chip cat">'+esc(t.cat)+'</span>';
+  if(isOverdue(t))meta+='<span class="chip overdue">overdue</span>';
+  body.innerHTML='<div class="card-title">'+esc(t.title)+'</div>'+
+    (t.notes?'<div class="card-notes">'+esc(t.notes)+'</div>':'')+
+    '<div class="meta">'+meta+'</div>';
+  body.onclick=()=>openSheet(t);
+  const del=document.createElement('button');del.className='del';del.innerHTML='🗑';
+  del.onclick=(e)=>{e.stopPropagation();if(confirm('Delete this deadline?')){tasks=tasks.filter(x=>x.id!==t.id);save();refresh()}};
+  card.append(check,body,del);
+  if(t.color){const stripe=document.createElement('div');stripe.className='ctag';
+    stripe.style.background=colorOf(t.color);card.appendChild(stripe)}
+  return card;
+}
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+/* ---------- sheet ---------- */
+function openSheet(t){
+  editingId=t?t.id:null;
+  document.getElementById('sheetTitle').textContent=t?'Edit deadline':'New deadline';
+  const d=t?parse(t):new Date(selDate+'T09:00');
+  fTitle.value=t?t.title:'';
+  fNotes.value=t?t.notes:'';
+  fDate.value=ymd(d);
+  fTime.value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  fCat.value=t?t.cat:'';
+  selPrio=t?t.prio:'medium';
+  [...prioSeg.children].forEach(b=>b.classList.toggle('on',b.dataset.p===selPrio));
+  selColor=t&&t.color?t.color:'';
+  renderColorPick();
+  refreshCatList();
+  scrim.classList.add('open');sheet.classList.add('open');
+  setTimeout(()=>fTitle.focus(),250);
+}
+function closeSheet(){scrim.classList.remove('open');sheet.classList.remove('open')}
+function refreshCatList(){
+  const cats=[...new Set(tasks.map(t=>t.cat))].sort();
+  catList.innerHTML=cats.map(c=>'<option value="'+esc(c)+'">').join('');
+}
+
+/* ---------- save ---------- */
+function doSave(){
+  const title=fTitle.value.trim();if(!title){fTitle.focus();return}
+  const due=new Date((fDate.value||ymd(new Date()))+'T'+(fTime.value||'09:00'));
+  const obj={
+    id:editingId||uid(),
+    title, notes:fNotes.value.trim(),
+    due:due.toISOString(),
+    cat:fCat.value.trim()||'General',
+    prio:selPrio,
+    color:selColor,
+    done: editingId? (tasks.find(t=>t.id===editingId)||{}).done||false : false
+  };
+  if(editingId)tasks=tasks.map(t=>t.id===editingId?obj:t);
+  else tasks.push(obj);
+  save();
+  if(!editingId)selDate=ymd(due);
+  closeSheet();refresh();
+  // Lightweight reminder while app/tab is open
+  scheduleReminder(obj);
+}
+
+/* ---------- in-page reminder (works while open) ---------- */
+// Tracks which deadline alerts have already fired this session: "id@offset"
+let firedAlerts={};
+try{firedAlerts=JSON.parse(localStorage.getItem('chronos_fired_v1'))||{}}catch(e){firedAlerts={}}
+function saveFired(){try{localStorage.setItem('chronos_fired_v1',JSON.stringify(firedAlerts))}catch(e){}}
+// Kept for compatibility with existing calls; real work is in checkDeadlineAlerts()
+function scheduleReminder(t){ /* handled by the per-minute checkDeadlineAlerts() */ }
+
+// Fire deadline alerts at 60min before, 30min before, and at due time.
+const DEADLINE_OFFSETS=[
+  {key:'60', mins:60, label:'in 1 hour'},
+  {key:'30', mins:30, label:'in 30 minutes'},
+  {key:'0',  mins:0,  label:'now'},
+];
+function checkDeadlineAlerts(){
+  const now=Date.now();
+  let changed=false;
+  tasks.forEach(t=>{
+    if(t.done)return;
+    const due=parse(t).getTime();
+    DEADLINE_OFFSETS.forEach(off=>{
+      const fireAt=due-off.mins*60000;
+      const tag=t.id+'@'+off.key;
+      // fire if we're within the minute after the target time and haven't fired it
+      if(!firedAlerts[tag] && now>=fireAt && now<fireAt+90000){
+        firedAlerts[tag]=1;changed=true;
+        triggerDeadline(t,off);
+      }
+    });
+  });
+  if(changed)saveFired();
+}
+function triggerDeadline(t,off){
+  const d=parse(t);
+  const timeStr=fmtTime(d);
+  const title=off.mins===0?('⏰ Due now: '+t.title):('Deadline '+off.label+': '+t.title);
+  const body=(off.mins===0?'Due at ':'Due at ')+timeStr+' · '+t.cat;
+  if('Notification'in window&&Notification.permission==='granted')
+    new Notification(title,{body});
+  // ring the on-screen alarm too
+  showRing(off.mins===0?'Due now':('Due '+off.label), t.title+' · '+timeStr,
+    {id:'dl-'+t.id, sound:t.color?null:null});
+}
+// cleanup fired flags for deadlines that are long past or completed
+function pruneFired(){
+  const now=Date.now();let changed=false;
+  Object.keys(firedAlerts).forEach(tag=>{
+    const id=tag.split('@')[0];
+    const t=tasks.find(x=>String(x.id)===id);
+    if(!t || t.done || parse(t).getTime()<now-2*3600000){delete firedAlerts[tag];changed=true}
+  });
+  if(changed)saveFired();
+}
+
+/* ---------- view switch ---------- */
+function setView(v){
+  activeView=v;
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
+  document.getElementById('view-calendar').style.display=v==='calendar'?'':'none';
+  document.getElementById('view-year').style.display=v==='year'?'':'none';
+  document.getElementById('view-plan').style.display=v==='plan'?'':'none';
+  document.getElementById('view-alarms').style.display=v==='alarms'?'':'none';
+  document.getElementById('view-all').style.display=v==='all'?'':'none';
+  document.getElementById('view-share').style.display=v==='share'?'':'none';
+  // hide the deadline FAB on alarms/share tabs to avoid confusion
+  const showAdd=v!=='alarms'&&v!=='share';
+  document.getElementById('addBtn').style.display=showAdd?'':'none';
+  document.getElementById('micBtn').style.display=v!=='share'?'':'none';
+  refresh();
+}
+function refresh(){
+  renderStats();
+  if(activeView==='calendar')renderCalendar();
+  else if(activeView==='year'){renderYear();prefetchHolidays()}
+  else if(activeView==='plan')renderPlan();
+  else if(activeView==='alarms')renderAlarms();
+  else if(activeView==='share'){document.getElementById('shareDate').value=document.getElementById('shareDate').value||selDate;updateShareCount()}
+  else renderAll();
+}
+
+/* ---------- voice control ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const HAS_VOICE=!!SR; // true on Chrome/Edge/Opera, false on Firefox/Safari desktop
+
+function openVoiceOverlay(textMode){
+  const pulse=document.getElementById('voicePulse');
+  const heard=document.getElementById('heard');
+  const hint=document.getElementById('voiceHint');
+  const textWrap=document.getElementById('voiceTextWrap');
+  const input=document.getElementById('voiceTextInput');
+  if(textMode||!HAS_VOICE){
+    // Text-input mode for Firefox/Opera/Safari or when mic blocked
+    pulse.textContent='⌨';
+    heard.textContent='Type a command:';
+    hint.style.display='';
+    textWrap.style.display='';
+    input.value='';
+    document.getElementById('voice').classList.add('open');
+    setTimeout(()=>input.focus(),200);
+  }else{
+    pulse.textContent='🎙';
+    heard.textContent='Listening…';
+    hint.style.display='';
+    textWrap.style.display='none';
+    document.getElementById('voice').classList.add('open');
+  }
+}
+let recog=null;           // active command recognizer
+let wakeRecog=null;       // always-on wake-word recognizer
+let wakeOn=false;
+let silenceTimer=null;
+const SILENCE_MS=2500;    // stop this long after you stop talking
+const MAX_MS=30000;       // hard cap
+
+function startVoice(){
+  if(!HAS_VOICE){openVoiceOverlay(true);return;}
+  stopWake(true);
+  openVoiceOverlay(false);
+  recog=new SR();recog.lang='en-US';recog.interimResults=true;recog.continuous=true;
+  let finalText='',started=Date.now(),done=false;
+  const finish=()=>{
+    if(done)return;done=true;
+    clearTimeout(silenceTimer);
+    const text=finalText.trim();
+    try{recog.stop()}catch(e){}
+    document.getElementById('voice').classList.remove('open');
+    recog=null;
+    if(text)handleVoice(text);
+    if(wakeOn)startWake();
+  };
+  const armSilence=()=>{clearTimeout(silenceTimer);silenceTimer=setTimeout(finish,SILENCE_MS)};
+  recog.onresult=(e)=>{
+    let interim='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const r=e.results[i];
+      if(r.isFinal)finalText+=r[0].transcript+' ';else interim+=r[0].transcript;
+    }
+    document.getElementById('heard').textContent=(finalText+interim).trim()||'…';
+    armSilence();
+    if(Date.now()-started>MAX_MS)finish();
+  };
+  recog.onerror=(e)=>{
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){
+      // mic blocked — fall back to text input
+      document.getElementById('voice').classList.remove('open');
+      recog=null;
+      openVoiceOverlay(true);
+      document.getElementById('heard').textContent='Mic blocked — type a command:';
+    }else{
+      document.getElementById('heard').textContent='Didn\u2019t catch that — try again or type below';
+      document.getElementById('voiceTextWrap').style.display='';
+    }
+  };
+  recog.onend=()=>{finish()};
+  recog.start();
+  armSilence();
+}
+function stopVoice(){
+  clearTimeout(silenceTimer);
+  document.getElementById('voice').classList.remove('open');
+  if(recog){try{recog.stop()}catch(e){}recog=null}
+  if(wakeOn)startWake();
+}
+
+/* ---- hands-free wake word: "hey chronos ..." ---- */
+function startWake(){
+  if(!HAS_VOICE||!wakeOn)return;
+  if(wakeRecog)return; // already running
+  try{
+    wakeRecog=new SR();wakeRecog.lang='en-US';wakeRecog.interimResults=true;wakeRecog.continuous=true;
+    wakeRecog.onresult=(e)=>{
+      let txt='';
+      for(let i=e.resultIndex;i<e.results.length;i++)txt+=e.results[i][0].transcript+' ';
+      txt=txt.toLowerCase();
+      const m=txt.match(/(hey|ok|okay|hi)\s+chronos[\s,]*(.*)/);
+      if(m){
+        const rest=(m[2]||'').trim();
+        stopWake(true);
+        if(rest.length>3){
+          // command spoken together with the wake word — run it now
+          confirmHeard(rest);
+          handleVoice(rest);
+          if(wakeOn)setTimeout(startWake,1200);
+        }else{
+          // just the wake word — open the active listener for the command
+          startVoice();
+        }
+      }
+    };
+    wakeRecog.onerror=(e)=>{ if(e.error==='not-allowed'){wakeOn=false;updateWakeUI()} };
+    wakeRecog.onend=()=>{ wakeRecog=null; if(wakeOn)setTimeout(startWake,400); }; // auto-restart
+    wakeRecog.start();
+  }catch(e){ wakeRecog=null; }
+}
+function stopWake(temporary){
+  if(wakeRecog){try{wakeRecog.onend=null;wakeRecog.stop()}catch(e){}wakeRecog=null}
+}
+function toggleWake(){
+  if(!HAS_VOICE){
+    toast('Hands-free voice needs Chrome or Edge. Use the 🎙 button to type commands instead.');
+    return;
+  }
+  wakeOn=!wakeOn;
+  try{localStorage.setItem('chronos_wake_v1',wakeOn?'1':'0')}catch(e){}
+  if(wakeOn)startWake();else stopWake();
+  updateWakeUI();
+  if(wakeOn)confirmAction('Hands-free on. Say "Hey Chronos" followed by a command.');
+}
+function updateWakeUI(){
+  const b=document.getElementById('wakeBtn');if(!b)return;
+  b.classList.toggle('on',wakeOn);
+  b.title=wakeOn?'Hands-free listening on — say "Hey Chronos"':'Enable hands-free "Hey Chronos"';
+}
+function confirmHeard(t){ try{document.getElementById('heard').textContent=t}catch(e){} }
+
+function handleVoice(text){
+  const raw=text.trim();
+  const s=' '+raw.toLowerCase().replace(/\s+/g,' ')+' ';
+
+  // 1) TIMER: "set a timer for 10 minutes", "timer 90 seconds"
+  if(/\btimer\b/.test(s)){
+    return execTimer(s,raw);
+  }
+  // 2) ALARM: "set an alarm for 7am", "wake me at 6:30 weekdays"
+  if(/\balarm\b|\bwake me\b/.test(s)){
+    return execAlarm(s,raw);
+  }
+  // 3) REMINDER / DEADLINE: "remind me to call mom at 5pm", "set a reminder ..."
+  if(/\bremind(er)?\b|\bdeadline\b|\btask\b/.test(s)){
+    return execReminder(raw);
+  }
+  // 4) Fallback: treat as a new deadline and create it directly
+  return execReminder(raw);
+}
+
+function speak(msg){
+  try{if('speechSynthesis'in window){const u=new SpeechSynthesisUtterance(msg);u.rate=1.05;u.volume=.9;speechSynthesis.speak(u)}}catch(e){}
+}
+function confirmAction(msg){ toast(msg); speak(msg); }
+
+// ---- TIMER ----
+function execTimer(s,raw){
+  let secs=0;
+  const hr=s.match(/(\d+)\s*(hours?|hrs?|h)\b/); if(hr)secs+=(+hr[1])*3600;
+  const mn=s.match(/(\d+)\s*(minutes?|mins?|m)\b/); if(mn)secs+=(+mn[1])*60;
+  const sc=s.match(/(\d+)\s*(seconds?|secs?|s)\b/); if(sc)secs+=(+sc[1]);
+  if(!secs){const n=s.match(/\b(\d+)\b/);if(n)secs=(+n[1])*60} // bare number => minutes
+  if(!secs){confirmAction('Sorry, I didn\u2019t catch the timer length.');return}
+  startTimer(secs);
+  confirmAction('Timer set for '+humanDuration(secs)+'.');
+}
+function humanDuration(secs){
+  const h=Math.floor(secs/3600),m=Math.floor((secs%3600)/60),s=secs%60;
+  const parts=[];if(h)parts.push(h+(h>1?' hours':' hour'));if(m)parts.push(m+(m>1?' minutes':' minute'));if(s)parts.push(s+(s>1?' seconds':' second'));
+  return parts.join(' ')||'0 seconds';
+}
+const activeTimers={};
+function startTimer(secs,label){
+  const id='t'+uid();const endAt=Date.now()+secs*1000;
+  activeTimers[id]={endAt,label:label||'Timer'};
+  setTimeout(()=>{
+    if(!activeTimers[id])return;delete activeTimers[id];
+    showRing('Timer done', label||('after '+humanDuration(secs)), {sound:{id:'beep'}});
+    if('Notification'in window&&Notification.permission==='granted')
+      new Notification('⏲ Timer done',{body:humanDuration(secs)});
+  }, secs*1000);
+}
+
+// ---- ALARM (execute directly) ----
+function execAlarm(s,raw){
+  const time=parseClock(s);
+  if(!time){confirmAction('I couldn\u2019t hear a time for the alarm.');return}
+  let days=parseRepeatDays(s);
+  // optional label after "called" / "for" — keep simple
+  const al={id:uid(),time,label:'Alarm',days:days.sort(),sound:{id:'chime'},on:true};
+  alarms.push(al);saveAlarms();
+  if(activeView==='alarms')renderAlarms();
+  const [h,mi]=time.split(':');let hh=+h;const ap=hh>=12?'PM':'AM';hh=hh%12||12;
+  const dayTxt=days.length? (days.length===5&&days.join()==='1,2,3,4,5'?' on weekdays':days.length===7?' every day':' on selected days'):'';
+  confirmAction('Alarm set for '+hh+':'+mi+' '+ap+dayTxt+'.');
+}
+
+// ---- REMINDER / DEADLINE (execute directly) ----
+function execReminder(raw){
+  const p=parseSpeech(raw);
+  const due=p.date?new Date(p.date):new Date();
+  if(p.time){const [h,m]=p.time.split(':');due.setHours(+h,+m,0,0)}
+  else if(!p.date){due.setHours(due.getHours()+1,0,0,0)} // default: 1 hour from now
+  const task={id:uid(),title:p.title||'Reminder',notes:'',due:due.toISOString(),
+    cat:p.cat||'General',prio:p.prio||'medium',color:'',done:false};
+  tasks.push(task);save();refresh();
+  const when=fmtTime(due)+' on '+due.getDate()+' '+MON[due.getMonth()].slice(0,3);
+  confirmAction('Reminder set: '+task.title+' at '+when+'.');
+}
+
+// ---- shared parsing helpers ----
+function parseClock(s){
+  if(/\bnoon\b/.test(s))return '12:00';
+  if(/\bmidnight\b/.test(s))return '00:00';
+  let tm=s.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/);
+  if(tm){let h=+tm[1];const mi=tm[2]?+tm[2]:0;if(tm[3]==='pm'&&h<12)h+=12;if(tm[3]==='am'&&h===12)h=0;
+    return String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0');}
+  let t2=s.match(/\b(?:at|for)\s+(\d{1,2})(?::(\d{2}))?\b/);
+  if(t2){let h=+t2[1];const mi=t2[2]?+t2[2]:0;return String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0');}
+  return null;
+}
+function parseRepeatDays(s){
+  if(/\bweekdays?\b/.test(s))return [1,2,3,4,5];
+  if(/\bweekends?\b/.test(s))return [0,6];
+  if(/\bevery\s*day\b|\bdaily\b/.test(s))return [0,1,2,3,4,5,6];
+  const map={sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6};
+  const out=[];Object.keys(map).forEach(d=>{if(s.includes(d))out.push(map[d])});
+  return out;
+}
+
+const DAYS={sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6};
+const MONTHS3=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+function parseSpeech(raw){
+  let s=' '+raw.toLowerCase()+' ';
+  const out={title:raw.trim(),date:null,time:null,cat:null,prio:null};
+
+  // priority
+  if(/\bhigh\b|\burgent\b|\bimportant\b/.test(s)){out.prio='high';s=s.replace(/\b(high|urgent|important)( priority)?\b/g,' ')}
+  else if(/\blow( priority)?\b/.test(s)){out.prio='low';s=s.replace(/\blow( priority)?\b/g,' ')}
+  else if(/\bmedium( priority)?\b|\bnormal\b/.test(s)){out.prio='medium';s=s.replace(/\b(medium|normal)( priority)?\b/g,' ')}
+  s=s.replace(/\bpriority\b/g,' ');
+
+  // category: "for work", "category school", "tag personal"
+  let cm=s.match(/\b(?:for|category|tag|in)\s+(work|school|personal|home|study|gym|health|finance|errands?|general|family|project)\b/);
+  if(cm){out.cat=cap(cm[1].replace(/s$/,''));s=s.replace(cm[0],' ')}
+
+  // time: "5pm", "5:30 pm", "at 9", "noon", "midnight"
+  let time=null;
+  if(/\bnoon\b/.test(s)){time='12:00';s=s.replace(/\bnoon\b/g,' ')}
+  else if(/\bmidnight\b/.test(s)){time='00:00';s=s.replace(/\bmidnight\b/g,' ')}
+  else{
+    let tm=s.match(/\b(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/);
+    if(tm){let h=+tm[1];const mi=tm[2]?+tm[2]:0;if(tm[3]==='pm'&&h<12)h+=12;if(tm[3]==='am'&&h===12)h=0;
+      time=String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0');s=s.replace(tm[0],' ')}
+    else{let t2=s.match(/\bat\s+(\d{1,2})(?::(\d{2}))?\b/);
+      if(t2){let h=+t2[1];const mi=t2[2]?+t2[2]:0;time=String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0');s=s.replace(t2[0],' ')}}
+  }
+  out.time=time;
+
+  // date
+  const now=new Date();let date=null;
+  if(/\btoday\b/.test(s)){date=new Date();s=s.replace(/\btoday\b/g,' ')}
+  else if(/\btomorrow\b/.test(s)){date=new Date();date.setDate(date.getDate()+1);s=s.replace(/\btomorrow\b/g,' ')}
+  else{
+    let dm=s.match(/\b(next\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/);
+    if(dm){const target=DAYS[dm[2]];date=new Date();let diff=(target-date.getDay()+7)%7;
+      if(diff===0)diff=7; if(dm[1])diff+=0; date.setDate(date.getDate()+diff);s=s.replace(dm[0],' ')}
+    else{
+      let md=s.match(new RegExp('\\b('+MONTHS3.join('|')+')[a-z]*\\s+(\\d{1,2})\\b'));
+      if(md){const mo=MONTHS3.indexOf(md[1]);let dnum=+md[2];date=new Date(now.getFullYear(),mo,dnum);
+        if(date<new Date(now.getFullYear(),now.getMonth(),now.getDate()))date.setFullYear(now.getFullYear()+1);
+        s=s.replace(md[0],' ')}
+    }
+  }
+  if(time&&date){const[h,mi]=time.split(':');date.setHours(+h,+mi,0,0)}
+  out.date=date;
+
+  // clean leftover filler words to form the title
+  let title=s.replace(/\b(set( a| an)?|remind me to|remind me|reminder|add|create|new|deadline|task|due|for|on|by|at|the|a|an|to)\b/g,' ')
+             .replace(/\s+/g,' ').trim();
+  out.title=cap(title)||raw.trim();
+  return out;
+}
+function cap(s){return s?s.charAt(0).toUpperCase()+s.slice(1):s}
+
+/* ---------- color tags (editor) ---------- */
+function renderColorPick(){
+  const wrap=document.getElementById('colorPick');wrap.innerHTML='';
+  const none=document.createElement('div');
+  none.className='opt none'+(selColor===''?' on':'');none.textContent='∅';
+  none.title='No color';none.onclick=()=>{selColor='';renderColorPick()};
+  wrap.appendChild(none);
+  COLOR_TAGS.forEach(t=>{
+    const o=document.createElement('div');
+    o.className='opt'+(selColor===t.id?' on':'');o.style.background=t.c;
+    o.onclick=()=>{selColor=t.id;renderColorPick()};
+    wrap.appendChild(o);
+  });
+}
+
+/* ---------- theme + color wheel ---------- */
+function hslToHex(h,s,l){
+  s/=100;l/=100;
+  const k=n=>(n+h/30)%12;const a=s*Math.min(l,1-l);
+  const f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));
+  const toHex=x=>Math.round(255*x).toString(16).padStart(2,'0');
+  return '#'+toHex(f(0))+toHex(f(8))+toHex(f(4));
+}
+function hexToHsl(hex){
+  let r=parseInt(hex.slice(1,3),16)/255,g=parseInt(hex.slice(3,5),16)/255,b=parseInt(hex.slice(5,7),16)/255;
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let h,s,l=(mx+mn)/2;
+  if(mx===mn){h=s=0}else{const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);
+    h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h*=60}
+  return [Math.round(h),Math.round(s*100),Math.round(l*100)];
+}
+function applyTheme(){
+  const hex=theme.slots[theme.active]||'#ff7a18';
+  document.documentElement.style.setProperty('--accent',hex);
+  // pick readable ink against accent
+  const [, ,l]=hexToHsl(hex);
+  document.documentElement.style.setProperty('--accent-ink', l>62?'#0a0a0a':'#0a0a0a');
+  const meta=document.querySelector('meta[name=theme-color]');if(meta)meta.content='#0a0a0a';
+}
+let wheelCtx=null;
+function drawWheel(){
+  const cv=document.getElementById('wheel');wheelCtx=wheelCtx||cv.getContext('2d');
+  const ctx=wheelCtx,R=cv.width/2;
+  const img=ctx.createImageData(cv.width,cv.height);
+  for(let y=0;y<cv.height;y++)for(let x=0;x<cv.width;x++){
+    const dx=x-R,dy=y-R,dist=Math.sqrt(dx*dx+dy*dy);
+    const i=(y*cv.width+x)*4;
+    if(dist>R){img.data[i+3]=0;continue}
+    let h=Math.atan2(dy,dx)*180/Math.PI;if(h<0)h+=360;
+    const s=Math.min(100,dist/R*100);
+    const hex=hslToHex(h,s,wheelLight);
+    img.data[i]=parseInt(hex.slice(1,3),16);
+    img.data[i+1]=parseInt(hex.slice(3,5),16);
+    img.data[i+2]=parseInt(hex.slice(5,7),16);
+    img.data[i+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+}
+function updatePickerPreview(){
+  const hex=hslToHex(wheelHue,wheelSat,wheelLight);
+  document.getElementById('wheelPrev').style.background=hex;
+  document.getElementById('hexInput').value=hex;
+}
+function pickFromWheel(e){
+  const cv=document.getElementById('wheel');const r=cv.getBoundingClientRect();
+  const pt=e.touches?e.touches[0]:e;
+  const x=pt.clientX-r.left-cv.width/2, y=pt.clientY-r.top-cv.height/2;
+  const dist=Math.sqrt(x*x+y*y),R=cv.width/2;
+  let h=Math.atan2(y,x)*180/Math.PI;if(h<0)h+=360;
+  wheelHue=Math.round(h);wheelSat=Math.round(Math.min(100,dist/R*100));
+  updatePickerPreview();
+}
+function renderSwatches(){
+  const wrap=document.getElementById('swatches');wrap.innerHTML='';
+  theme.slots.forEach((hex,i)=>{
+    const s=document.createElement('div');
+    s.className='swatch'+(theme.active===i?' active':'');s.style.background=hex;
+    s.innerHTML='<span class="slotnum">slot '+(i+1)+'</span>';
+    s.onclick=()=>{theme.active=i;saveTheme();applyTheme();renderSwatches();refresh()};
+    wrap.appendChild(s);
+  });
+}
+function openTheme(){
+  const cur=theme.slots[theme.active]||'#ff7a18';
+  [wheelHue,wheelSat,wheelLight]=hexToHsl(cur);
+  document.getElementById('wheelLight').value=wheelLight;
+  drawWheel();updatePickerPreview();renderSwatches();
+  tScrim.classList.add('open');tSheet.classList.add('open');
+}
+function closeTheme(){tScrim.classList.remove('open');tSheet.classList.remove('open')}
+function saveToSlot(){
+  let hex=document.getElementById('hexInput').value.trim();
+  if(!/^#[0-9a-fA-F]{6}$/.test(hex)){alert('Enter a valid hex like #ff7a18');return}
+  theme.slots[theme.active]=hex.toLowerCase();
+  saveTheme();applyTheme();renderSwatches();refresh();
+}
+
+/* ---------- share & import ---------- */
+let shareScope='all';
+function tasksToShare(){
+  if(shareScope==='day'){
+    const d=document.getElementById('shareDate').value||selDate;
+    return tasks.filter(t=>ymd(parse(t))===d);
+  }
+  return tasks.slice();
+}
+function updateShareCount(){
+  const n=tasksToShare().length;
+  const el=document.getElementById('shareCount');
+  el.textContent=n?(n+' deadline'+(n>1?'s':'')+' selected'):'Nothing to share for this selection';
+}
+// Compact, URL-safe encoding of a plan
+function encodePlan(list){
+  const slim=list.map(t=>({t:t.title,n:t.notes||'',d:t.due,c:t.cat||'General',p:t.prio||'medium',k:t.color||''}));
+  const payload={v:1,from:'Chronos',tasks:slim};
+  // base64 of UTF-8 JSON
+  return 'CHRONOS:'+btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+}
+function decodePlan(code){
+  try{
+    let c=(code||'').trim();
+    const i=c.indexOf('CHRONOS:');
+    if(i>=0){
+      // take the contiguous base64 token right after the marker
+      const m=c.slice(i+8).match(/[A-Za-z0-9+/=]+/);
+      if(!m)return null;
+      c=m[0];
+    }else{
+      c=c.replace(/\s+/g,'');
+    }
+    const obj=JSON.parse(decodeURIComponent(escape(atob(c))));
+    if(!obj||!Array.isArray(obj.tasks))return null;
+    return obj;
+  }catch(e){return null}
+}
+function planToText(list){
+  if(!list.length)return 'My Chronos plan is empty.';
+  const sorted=list.slice().sort((a,b)=>parse(a)-parse(b));
+  let lines=['📅 My Chronos plan',''];
+  let lastDay='';
+  sorted.forEach(t=>{
+    const d=parse(t);const day=DOWfull(ymd(d)).slice(0,3)+' '+d.getDate()+' '+MON[d.getMonth()];
+    if(day!==lastDay){lines.push(day+':');lastDay=day}
+    const pr=t.prio==='high'?' [!]':'';
+    lines.push('  • '+fmtTime(d)+' — '+t.title+' ('+t.cat+')'+pr);
+  });
+  lines.push('','Shared from Chronos.');
+  return lines.join('\n');
+}
+async function doShare(){
+  const list=tasksToShare();
+  if(!list.length){alert('Nothing to share for this selection.');return}
+  const text=planToText(list);
+  const code=encodePlan(list);
+  const full=text+'\n\n--- Chronos plan code (paste into Share ▸ Receive) ---\n'+code;
+  if(navigator.share){
+    try{await navigator.share({title:'My Chronos plan',text:full});return}catch(e){if(e&&e.name==='AbortError')return}
+  }
+  // fallback: copy
+  copyText(full,'Plan copied — paste it into an email or message.');
+}
+function copyText(str,msg){
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(str).then(()=>toast(msg)).catch(()=>legacyCopy(str,msg));
+  }else legacyCopy(str,msg);
+}
+function legacyCopy(str,msg){
+  const ta=document.createElement('textarea');ta.value=str;document.body.appendChild(ta);
+  ta.select();try{document.execCommand('copy');toast(msg)}catch(e){alert('Copy failed — select and copy manually.')}
+  document.body.removeChild(ta);
+}
+let toastTimer=null;
+function toast(msg){
+  let el=document.getElementById('toast');
+  if(!el){el=document.createElement('div');el.id='toast';el.style.cssText=
+    'position:fixed;left:50%;bottom:100px;transform:translateX(-50%);z-index:80;background:var(--accent);'+
+    'color:var(--accent-ink);padding:12px 20px;border-radius:99px;font-weight:600;font-size:14px;'+
+    'box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:90%;text-align:center';document.body.appendChild(el)}
+  el.textContent=msg;el.style.opacity='1';
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.style.opacity='0'},2600);
+}
+
+let importedPlan=null;
+function previewImport(raw){
+  const box=document.getElementById('importPreview');
+  const obj=decodePlan(raw);
+  if(!obj){box.innerHTML='<div class="import-meta" style="color:var(--high)">Couldn\u2019t read that code. Make sure you pasted the whole thing.</div>';importedPlan=null;return}
+  importedPlan=obj;
+  const list=obj.tasks.slice().sort((a,b)=>new Date(a.d)-new Date(b.d));
+  let html='<div class="import-meta">'+list.length+' deadline'+(list.length>1?'s':'')+' from '+esc(obj.from||'Chronos')+'</div>';
+  list.slice(0,30).forEach(t=>{
+    const d=new Date(t.d);
+    html+='<div class="import-task"><span>'+esc(t.t)+'</span>'+
+      '<span class="when">'+d.getDate()+'/'+(d.getMonth()+1)+' '+fmtTime(d)+'</span></div>';
+  });
+  html+='<button class="save" id="importAddBtn">Add to my plan ('+list.length+')</button>';
+  box.innerHTML=html;
+  document.getElementById('importAddBtn').onclick=mergeImport;
+}
+function mergeImport(){
+  if(!importedPlan)return;
+  let added=0;
+  importedPlan.tasks.forEach(s=>{
+    const dup=tasks.some(t=>t.title===s.t&&t.due===s.d);
+    if(dup)return;
+    tasks.push({id:uid(),title:s.t,notes:s.n||'',due:s.d,cat:s.c||'General',prio:s.p||'medium',color:s.k||'',done:false});
+    added++;
+  });
+  save();
+  toast(added?('Added '+added+' deadline'+(added>1?'s':'')+' to your plan'):'Those deadlines are already in your plan');
+  document.getElementById('importBox').value='';
+  document.getElementById('importPreview').innerHTML='';
+  importedPlan=null;
+  if(added){refresh()}
+}
+// Auto-open a shared plan passed in the URL (#import=CODE)
+function checkUrlImport(){
+  const h=location.hash||'';
+  const m=h.match(/import=(.+)$/);
+  if(m){
+    setView('share');
+    const code=decodeURIComponent(m[1]);
+    document.getElementById('importBox').value=code;
+    previewImport(code);
+    history.replaceState(null,'',location.pathname);
+  }
+}
+
+/* ---------- wire up ---------- */
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>setView(b.dataset.view));
+document.getElementById('prevM').onclick=()=>{viewDate.setMonth(viewDate.getMonth()-1);renderCalendar();prefetchHolidays()};
+document.getElementById('nextM').onclick=()=>{viewDate.setMonth(viewDate.getMonth()+1);renderCalendar();prefetchHolidays()};
+function shiftDay(n){const d=new Date(selDate+'T00:00');d.setDate(d.getDate()+n);selDate=ymd(d);
+  viewDate=new Date(d.getFullYear(),d.getMonth(),1);renderPlan()}
+document.getElementById('prevD').onclick=()=>shiftDay(-1);
+document.getElementById('nextD').onclick=()=>shiftDay(1);
+document.getElementById('prevY').onclick=()=>{viewYear--;renderYear();prefetchHolidays()};
+document.getElementById('nextY').onclick=()=>{viewYear++;renderYear();prefetchHolidays()};
+document.getElementById('addBtn').onclick=()=>openSheet(null);
+document.getElementById('micBtn').onclick=startVoice;
+document.getElementById('installBtn').onclick=openInstallSheet;
+document.getElementById('iScrim').onclick=closeInstallSheet;
+document.getElementById('iClose').onclick=closeInstallSheet;
+document.getElementById('wakeBtn').onclick=toggleWake;
+document.getElementById('closeV').onclick=stopVoice;
+// Text-command fallback (Firefox / Opera / Safari — no SpeechRecognition)
+document.getElementById('voiceTextSend').onclick=()=>{
+  const txt=document.getElementById('voiceTextInput').value.trim();
+  if(!txt)return;
+  document.getElementById('voice').classList.remove('open');
+  handleVoice(txt);
+};
+document.getElementById('voiceTextInput').onkeydown=(e)=>{
+  if(e.key==='Enter'){document.getElementById('voiceTextSend').click()}
+};
+document.getElementById('scrim').onclick=closeSheet;
+document.getElementById('saveBtn').onclick=doSave;
+[...document.getElementById('prioSeg').children].forEach(b=>b.onclick=()=>{
+  selPrio=b.dataset.p;[...prioSeg.children].forEach(x=>x.classList.toggle('on',x===b))});
+
+/* alarm wiring */
+document.getElementById('addAlarmBtn').onclick=()=>openAlarmSheet(null);
+document.getElementById('aScrim').onclick=closeAlarmSheet;
+document.getElementById('aSaveBtn').onclick=saveAlarm;
+[...document.getElementById('aDays').children].forEach(b=>b.onclick=()=>{
+  const d=+b.dataset.d;b.classList.toggle('on');
+  if(aSelDays.includes(d))aSelDays=aSelDays.filter(x=>x!==d);else aSelDays.push(d)});
+document.getElementById('aSound').onchange=()=>{aCustomSound=null};
+document.getElementById('aFile').onchange=(e)=>{
+  const f=e.target.files[0];if(!f)return;
+  if(f.size>1500000){alert('That file is large and may not save in the browser. A short clip under ~1MB works best.')}
+  const r=new FileReader();
+  r.onload=()=>{aCustomSound={custom:true,name:f.name.replace(/\.[^.]+$/,'').slice(0,24),data:r.result}};
+  r.readAsDataURL(f);
+};
+document.getElementById('aPreview').onclick=()=>{
+  if(previewStop){previewStop();previewStop=null}
+  previewStop=playSound(currentSheetSound(),false);
+  setTimeout(()=>{if(previewStop){previewStop();previewStop=null}},2500);
+};
+document.getElementById('ringStop').onclick=stopRinging;
+
+/* theme wiring */
+document.getElementById('gearBtn').onclick=openTheme;
+/* ===================== INSTALL / PWA ===================== */
+let _installPrompt=null; // captured beforeinstallprompt event
+
+// Capture the install prompt as early as possible
+window.addEventListener('beforeinstallprompt',(e)=>{
+  e.preventDefault();
+  _installPrompt=e;
+  updateInstallBtn();
+});
+window.addEventListener('appinstalled',()=>{
+  _installPrompt=null;
+  updateInstallBtn();
+  toast('✓ Chronos installed! Find it on your home screen.');
+});
+
+function isIos(){return /iphone|ipad|ipod/i.test(navigator.userAgent)}
+function isInStandaloneMode(){return window.matchMedia('(display-mode:standalone)').matches||window.navigator.standalone===true}
+function isMobile(){return /android|iphone|ipad|ipod/i.test(navigator.userAgent)}
+function isAndroid(){return /android/i.test(navigator.userAgent)}
+function isFirefox(){return /firefox/i.test(navigator.userAgent)&&!/seamonkey/i.test(navigator.userAgent)}
+function isOpera(){return /opr\//i.test(navigator.userAgent)||/opera/i.test(navigator.userAgent)}
+function isSafariDesktop(){return /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent)&&!isIos()}
+
+function updateInstallBtn(){
+  const btn=document.getElementById('installBtn');if(!btn)return;
+  if(isInStandaloneMode()){
+    btn.textContent='✓ Installed';btn.style.opacity='.5';btn.style.cursor='default';
+  }else if(_installPrompt){
+    btn.textContent='⬇ Install app';btn.style.opacity='';btn.style.cursor='';
+  }else if(isIos()){
+    btn.textContent='⬇ Install app';btn.style.opacity='';btn.style.cursor='';
+  }else{
+    btn.textContent='⬇ Install app';btn.style.opacity='';btn.style.cursor='';
+  }
+}
+
+function openInstallSheet(){
+  const body=document.getElementById('iBody');
+  const action=document.getElementById('iAction');
+  action.style.display='none';
+
+  if(isInStandaloneMode()){
+    document.getElementById('iTitle').textContent='Already installed ✓';
+    body.innerHTML='<p class="share-p" style="margin-top:8px">Chronos is already installed on your device. Find it on your home screen.</p>';
+
+  }else if(isFirefox()){
+    // Firefox doesn't support PWA install — give honest guidance
+    document.getElementById('iTitle').textContent='Firefox detected';
+    body.innerHTML=`
+      <p class="share-p" style="margin-top:8px">Firefox doesn't support installing web apps yet. You have two options:</p>
+      <div class="install-step"><span class="istep-n">A</span><span>Open <b>chronosnew.netlify.app</b> in <b>Chrome</b> or <b>Edge</b> on this device, then tap Install app.</span></div>
+      <div class="install-step"><span class="istep-n">B</span><span>Bookmark this page in Firefox — all features still work, just without a home screen icon.</span></div>
+      <p class="share-p" style="margin-top:12px">Everything except voice mic and install works fully in Firefox.</p>`;
+
+  }else if(isOpera()&&isAndroid()){
+    document.getElementById('iTitle').textContent='Install on Android (Opera)';
+    body.innerHTML=`
+      <p class="share-p" style="margin-top:8px">Install Chronos from Opera:</p>
+      <div class="install-step"><span class="istep-n">1</span><span>Tap the Opera <b>menu ≡</b> (bottom right)</span></div>
+      <div class="install-step"><span class="istep-n">2</span><span>Tap <b>Home screen</b></span></div>
+      <div class="install-step"><span class="istep-n">3</span><span>Tap <b>Add</b></span></div>`;
+
+  }else if(_installPrompt){
+    // Chrome/Android — we have the native prompt
+    document.getElementById('iTitle').textContent='Install Chronos';
+    body.innerHTML='<p class="share-p" style="margin-top:8px">Tap the button below to install Chronos on your home screen. It will work offline, run full-screen, and behave like a real app.</p>';
+    action.style.display='';action.textContent='Install now';
+    action.onclick=async()=>{
+      _installPrompt.prompt();
+      const{outcome}=await _installPrompt.userChoice;
+      if(outcome==='accepted'){_installPrompt=null;updateInstallBtn();closeInstallSheet()}
+    };
+
+  }else if(isIos()){
+    // iOS Safari — must use Share → Add to Home Screen
+    document.getElementById('iTitle').textContent='Install on iPhone / iPad';
+    body.innerHTML=`
+      <p class="share-p" style="margin-top:8px">iOS requires a manual step — it takes 3 seconds:</p>
+      <div class="install-step"><span class="istep-n">1</span><span>Tap the <b>Share</b> button <span style="font-size:18px">⎙</span> at the bottom of Safari</span></div>
+      <div class="install-step"><span class="istep-n">2</span><span>Scroll down and tap <b>Add to Home Screen</b></span></div>
+      <div class="install-step"><span class="istep-n">3</span><span>Tap <b>Add</b> — Chronos appears on your home screen</span></div>
+      <p class="share-p" style="margin-top:12px">⚠️ Must be done in <b>Safari</b>. Chrome on iOS doesn't support install.</p>`;
+
+  }else if(isAndroid()){
+    // Android but no prompt yet — usually means not served over HTTPS or already dismissed
+    document.getElementById('iTitle').textContent='Install on Android';
+    body.innerHTML=`
+      <p class="share-p" style="margin-top:8px">To install Chronos on your home screen:</p>
+      <div class="install-step"><span class="istep-n">1</span><span>Tap the <b>⋮ menu</b> in Chrome (top right)</span></div>
+      <div class="install-step"><span class="istep-n">2</span><span>Tap <b>Add to Home screen</b> or <b>Install app</b></span></div>
+      <div class="install-step"><span class="istep-n">3</span><span>Tap <b>Install</b> — Chronos appears on your home screen</span></div>
+      <p class="share-p" style="margin-top:12px">If you don't see that option, make sure you opened this page in <b>Chrome</b>.</p>`;
+
+  }else{
+    // Desktop (Windows/Mac/Linux)
+    document.getElementById('iTitle').textContent='Install on your computer';
+    body.innerHTML=`
+      <p class="share-p" style="margin-top:8px">Install Chronos as a desktop app:</p>
+      <div class="install-step"><span class="istep-n">1</span><span>Look for the <b>install icon</b> ⊕ in your browser's address bar</span></div>
+      <div class="install-step"><span class="istep-n">2</span><span>Or open the browser <b>menu → Apps → Install this site as an app</b></span></div>
+      <div class="install-step"><span class="istep-n">3</span><span>Click <b>Install</b> — Chronos gets its own window and Start Menu entry</span></div>
+      <p class="share-p" style="margin-top:12px">Works in <b>Chrome</b> and <b>Edge</b>. Firefox doesn't support app install.</p>`;
+  }
+
+  document.getElementById('iScrim').classList.add('open');
+  document.getElementById('iSheet').classList.add('open');
+}
+function closeInstallSheet(){
+  document.getElementById('iScrim').classList.remove('open');
+  document.getElementById('iSheet').classList.remove('open');
+}
+document.getElementById('tScrim').onclick=closeTheme;
+document.getElementById('saveSlot').onclick=saveToSlot;
+(function(){
+  const cv=document.getElementById('wheel');let dragging=false;
+  const down=e=>{dragging=true;pickFromWheel(e);e.preventDefault()};
+  const move=e=>{if(dragging)pickFromWheel(e)};
+  const up=()=>{dragging=false};
+  cv.addEventListener('mousedown',down);window.addEventListener('mousemove',move);window.addEventListener('mouseup',up);
+  cv.addEventListener('touchstart',down,{passive:false});cv.addEventListener('touchmove',e=>{move(e);e.preventDefault()},{passive:false});cv.addEventListener('touchend',up);
+})();
+document.getElementById('wheelLight').oninput=(e)=>{wheelLight=+e.target.value;drawWheel();updatePickerPreview()};
+document.getElementById('hexInput').oninput=(e)=>{
+  const v=e.target.value.trim();
+  if(/^#[0-9a-fA-F]{6}$/.test(v)){[wheelHue,wheelSat,wheelLight]=hexToHsl(v);
+    document.getElementById('wheelLight').value=wheelLight;
+    document.getElementById('wheelPrev').style.background=v}
+};
+
+// Request notification permission cross-browser (handles promise & callback APIs)
+function requestNotifPermission(){
+  if(!('Notification'in window))return;
+  if(Notification.permission==='granted'||Notification.permission==='denied')return;
+  try{
+    const p=Notification.requestPermission();
+    if(p&&typeof p.catch==='function')p.catch(()=>{}); // promise-based (Chrome, Firefox)
+    // older Safari uses callback-only — already handled by passing no arg
+  }catch(e){}
+}
+if('Notification'in window&&Notification.permission==='default'){
+  const askOnce=()=>{requestNotifPermission();document.removeEventListener('click',askOnce)};
+  document.addEventListener('click',askOnce);
+}
+
+/* share wiring */
+[...document.getElementById('shareScope').children].forEach(b=>b.onclick=()=>{
+  shareScope=b.dataset.s;
+  [...document.getElementById('shareScope').children].forEach(x=>x.classList.toggle('on',x===b));
+  document.getElementById('shareDayPick').style.display=shareScope==='day'?'':'none';
+  updateShareCount();
+});
+document.getElementById('shareDate').onchange=updateShareCount;
+document.getElementById('shareSendBtn').onclick=doShare;
+document.getElementById('shareCopyBtn').onclick=()=>{
+  const list=tasksToShare();if(!list.length){alert('Nothing to share for this selection.');return}
+  copyText(encodePlan(list),'Plan code copied — paste it into a message or email.');
+};
+document.getElementById('shareTextBtn').onclick=()=>{
+  const list=tasksToShare();if(!list.length){alert('Nothing to share for this selection.');return}
+  copyText(planToText(list),'Plain-text plan copied.');
+};
+document.getElementById('importPreviewBtn').onclick=()=>previewImport(document.getElementById('importBox').value);
+
+/* region wiring */
+document.getElementById('regionBtn').onclick=openRegion;
+document.getElementById('rScrim').onclick=closeRegion;
+document.getElementById('countrySearch').oninput=(e)=>renderCountryList(e.target.value);
+document.getElementById('gpsBtn').onclick=detectByGPS;
+[...document.getElementById('holToggle').children].forEach(b=>b.onclick=()=>{
+  region.holidaysOn=b.dataset.h==='on';saveRegion();
+  [...document.getElementById('holToggle').children].forEach(x=>x.classList.toggle('on',x===b));
+  updateHolStatus();refresh();
+});
+
+renderDow();load();loadRegion();
+updateInstallBtn();
+// Update mic button to show keyboard icon on browsers without speech recognition
+(function updateVoiceUI(){
+  const btn=document.getElementById('micBtn');if(!btn)return;
+  if(!HAS_VOICE){btn.textContent='⌨';btn.title='Type a command (voice not supported in this browser)'}
+  else{btn.textContent='🎙';btn.title='Voice command'}
+})();
+applyTheme();updateRegionFlag();
+pruneFired();
+setView('calendar');
+checkUrlImport();
+prefetchHolidays();
+// restore hands-free preference (will start after first user interaction grants mic)
+try{if(localStorage.getItem('chronos_wake_v1')==='1'){wakeOn=true;updateWakeUI();
+  document.addEventListener('click',function s(){startWake();document.removeEventListener('click',s)},{once:true});}}catch(e){}
+function tick(){checkAlarms();checkDeadlineAlerts()}
+setInterval(tick,15000); // check alarms + deadline alerts every 15s while app is open
+setInterval(pruneFired,3600000);
+tick();
+</script>
+</body>
+</html>
